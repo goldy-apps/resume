@@ -1,0 +1,180 @@
+/* English-owned layout; common GA-NAV remains the only nav dimensions source. */
+:root{--ga-ink:#8a61ac;--ga-edge:#d9a7e9;--goldy-shell-theme-light:#fff5fb;--jm-theme:#8a61ac;--jm-edge:#d9a7e9;--jm-mid:#ecd8f2;--jm-soft:#fff5fb}
+#english-gem-settings{position:fixed;inset:8dvh auto auto 50%;transform:translateX(-50%);box-sizing:border-box;width:min(94vw,420px);max-height:78dvh;padding:14px;border:1px solid var(--ga-edge);border-radius:14px;background:#fff;color:var(--ga-ink);overflow:auto;box-shadow:0 8px 32px #0003;font:15px/1.5 system-ui,sans-serif}
+#english-gem-settings::backdrop{background:#0004}
+.eg-settings-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
+#english-gem-settings button,#english-gem-settings input{font:inherit;box-sizing:border-box;padding:8px 10px;min-height:40px;border:1px solid var(--ga-edge);border-radius:9px;color:var(--ga-ink);background:#fff}
+#english-gem-settings input:not([type=checkbox]){width:100%;min-width:0}
+#english-gem-settings form,#english-gem-settings .mkt-account,#english-gem-settings label{display:grid;gap:8px}
+#english-gem-settings [hidden]{display:none!important}
+#english-gem-settings a{color:var(--ga-ink)}
+/* Match the real English Home/Me document (not a viewport-fixed shell).
+   The standalone WebKit root must be able to paint its large viewport.
+   Normal browser and software keyboard use the dynamic viewport; no guessed
+   screen.height/safe-area delta and no additional navigation height. */
+html:has(body[data-goldy-chrome-follow]){
+  position:static!important;height:100%;min-height:100dvh;overflow-x:clip;
+  overflow-y:auto;background-attachment:scroll!important;
+  background-size:cover!important;background-position:center top!important;
+  background-color:#EDE2FA!important;overscroll-behavior:none;
+}
+body[data-goldy-chrome-follow]{
+  position:relative!important;inset:auto!important;display:block;
+  height:auto;min-height:100dvh;margin:0!important;overflow:visible;
+  background-color:transparent!important;
+}
+.gem-shell[data-app="english-gem"]{
+  position:absolute;inset:0 0 auto;margin:0;width:100%;height:100dvh;min-height:0;
+  max-height:none;transform:none;background:transparent;
+}
+html[data-eg-standalone]:not([data-eg-keyboard]):has(body[data-goldy-chrome-follow]),
+html[data-eg-standalone]:not([data-eg-keyboard]) body[data-goldy-chrome-follow]{
+  min-height:100lvh!important;
+}
+/* Like Home/Me, the bottom safe area is painted with the actual scene,
+   not a separate colored or white strip. No additional vertical nav padding. */
+html[data-eg-standalone]:not([data-eg-keyboard]):not([data-eg-inline-settings]) body[data-goldy-chrome-follow]::after{
+  content:"";position:fixed;left:0;right:0;bottom:0;
+  height:env(safe-area-inset-bottom,0px);pointer-events:none;z-index:0;
+  background-image:url("/memory/jm/assets/goldy-background-500.webp?v=20261226-0720");
+  background-size:100vw auto;background-position:center bottom;background-repeat:no-repeat;
+  background-color:#EDE2FA;
+}
+/* The original Home/Me frame also paints the large root but places
+   interactive content inside the dynamic viewport. Keep GA-NAV viewport-fixed.
+   This avoids moving valid controls into an OS-owned non-interactive strip. */
+html[data-eg-keyboard] .gem-shell[data-app="english-gem"]{
+  position:absolute;top:var(--eg-vtop,0px);height:var(--eg-vh,100dvh);
+}
+html[data-eg-keyboard] .english-main-nav{display:none!important}
+/* GA-NAV remains the single source for 50px and all dimensions. */
+.gem-shell[data-app="english-gem"]>.gem-footer{padding-bottom:var(--goldy-nav-height)}
+.english-main-nav{pointer-events:auto}
+html[data-eg-keyboard] .gem-shell[data-app="english-gem"]>.gem-footer{padding-bottom:0}
+/* The original square bitmap has ~16px of transparent space at its
+   bottom at the normal 72px display height. Close that gap without cropping,
+   resizing, or interrupting the original egg animation. */
+.gem-shell[data-app="english-gem"] .gem-identity strong{
+  position:relative;z-index:1;margin-top:-13px;padding:0 4px;
+  line-height:1.25;
+}
+.gem-shell[data-app="english-gem"] .gem-identity .gem-work-status{
+  margin-top:2px;padding:1px 5px;line-height:1.35;
+}
+@media(max-height:350px){
+  .gem-shell[data-app="english-gem"] .gem-identity strong{margin-top:-6px}
+}
+/* Camera, dictation and add: identical clear outline, hit area and baseline.
+   Retain the existing 54px composer and real send-mode behavior. */
+.gem-shell[data-app="english-gem"] .gem-composer{align-items:flex-end!important;gap:4px}
+.gem-shell[data-app="english-gem"] .gem-composer :is([data-attach],[data-voice],.gem-plus,.gem-send){
+  box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;
+  width:40px;height:40px;min-width:40px;min-height:40px;flex:0 0 40px;
+  padding:0;margin:0 0 1px;border:0;box-shadow:none;line-height:1;
+  border-radius:50%;color:var(--jm-theme,#33568d);background:transparent!important;
+}
+.gem-shell[data-app="english-gem"] .gem-composer :is([data-attach],[data-voice],.gem-plus,.gem-send) svg{
+  width:26px;height:26px;stroke:currentColor;stroke-width:1.8;
+  stroke-linecap:round;stroke-linejoin:round;fill:none;display:block;
+}
+.gem-shell[data-app="english-gem"] .gem-composer .gem-send:not(:disabled){
+  color:#fff;background:var(--jm-theme,#33568d)!important;
+}
+.gem-shell[data-app="english-gem"] .gem-composer .gem-mic[aria-pressed=true] svg{display:none}
+.gem-shell[data-app="english-gem"] .gem-composer :is(.gem-send,.gem-plus)[hidden]{display:none!important}
+/* Quick access: transparent inside, retain a thin rounded outline. */
+html .gem-shell[data-app="english-gem"] .gem-recent :is(.gem-history-item,.gem-suggestion){
+  border:1px solid var(--jm-edge,#b0c8e3)!important;border-radius:999px;
+  background:transparent!important;box-shadow:none!important;
+}
+.gem-shell[data-app="english-gem"] .gem-recent .gem-history-item button{border:0!important;background:transparent!important}
+html[data-eg-inline-settings],html[data-eg-inline-settings]:has(body[data-goldy-chrome-follow]),html[data-eg-inline-settings] body[data-goldy-chrome-follow]{height:auto!important;min-height:0!important;overflow:auto!important;background:transparent!important}
+html[data-eg-inline-settings] .gem-shell{display:none!important}
+html[data-eg-inline-settings] #english-gem-settings{position:static!important;transform:none!important;inset:auto!important;width:100%;max-width:none;max-height:none;margin:0;overflow:visible;border:0;border-radius:0;background:transparent;box-shadow:none;padding:8px}
+html[data-eg-inline-settings] [data-eg-close]{display:none!important}
+
+/* Body-level canonical navigation is outside the clipped chat shell, as on My. */
+html[data-eg-inline-settings] body[data-goldy-chrome-follow] > #goldy-nav{display:none!important}
+
+/* Continuous scroll from behind the same translucent chrome. The live measured
+   header/footer heights are spacers INSIDE the scrollport (not clip boundaries);
+   the first and final messages can always be brought entirely into view. */
+.gem-shell[data-app="english-gem"]:not([data-gem-inline-settings]) .gem-chat{
+  inset:0;min-height:0;margin:0;padding:0 14px;overflow-y:auto;overflow-x:hidden;
+  scroll-padding-block:calc(var(--gem-header-bottom,120px) + 12px) calc(var(--gem-footer-height,130px) + 12px);
+  overflow-anchor:none;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;
+}
+.gem-shell[data-app="english-gem"]:not([data-gem-inline-settings]) .gem-chat::before,
+.gem-shell[data-app="english-gem"]:not([data-gem-inline-settings]) .gem-chat::after{
+  content:"";display:block;flex:none;pointer-events:none
+}
+.gem-shell[data-app="english-gem"] .gem-chat::before{height:var(--gem-header-bottom,120px)}
+.gem-shell[data-app="english-gem"] .gem-chat::after{height:var(--gem-footer-height,130px)}
+/* Like the supplied Dot reference, the overlay softens the content directly
+   behind its controls, while the actual messages remain unmasked and scroll.
+   Only the overlay's own translucent effect fades out; neither header nor chat
+   is clipped/masked. This keeps icons readable over a passing long message. */
+.gem-shell[data-app="english-gem"] .gem-top{
+  background:transparent!important;isolation:isolate;
+}
+.gem-shell[data-app="english-gem"] .gem-top::before{
+  content:""!important;display:block!important;position:absolute;inset:0;z-index:-1;pointer-events:none;
+  background:color-mix(in srgb,var(--jm-soft,#fff5fb) 23%,transparent);
+  backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px);
+  mask-image:linear-gradient(to bottom,#000 65%,transparent 100%);
+  -webkit-mask-image:linear-gradient(to bottom,#000 65%,transparent 100%);
+}
+.gem-shell[data-app="english-gem"] .gem-recent :is(.gem-history-item,.gem-suggestion){
+  backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px)
+}
+/* Only one small control, floating directly above the existing measured
+   footer. Its hit area is 44px; message layout and composer don't reflow. */
+.gem-shell[data-app="english-gem"] .gem-jump-latest{
+  position:absolute;left:50%;bottom:calc(var(--gem-footer-height,130px) + 9px);
+  transform:translateX(-50%);z-index:7;width:44px;height:44px;min-width:44px;
+  padding:0;display:grid;place-items:center;isolation:isolate;
+  color:var(--jm-theme,#33568d);background:transparent;border:0;
+  -webkit-tap-highlight-color:transparent;cursor:pointer;
+}
+.gem-shell[data-app="english-gem"] .gem-jump-latest::before{
+  content:"";position:absolute;inset:3px;border-radius:50%;z-index:-1;
+  border:1px solid var(--jm-edge,#b0c8e3);
+  background:color-mix(in srgb,var(--jm-soft,#f2f7ff) 82%,transparent);
+  box-shadow:0 2px 5px #0001;
+}
+.gem-shell[data-app="english-gem"] .gem-jump-latest svg{
+  width:23px;height:23px;stroke:currentColor;stroke-width:1.8;
+  fill:none;stroke-linecap:round;stroke-linejoin:round;
+}
+.gem-shell[data-app="english-gem"] .gem-jump-latest[hidden],
+.gem-shell[data-app="english-gem"][data-gem-inline-settings] .gem-jump-latest{display:none!important}
+/* Same thin outline in idle and pointer-focused editing; the inner textarea
+   does not acquire a browser/UA glow. Do not hide a hardware keyboard's focus. */
+.gem-shell[data-app="english-gem"] .gem-composer{
+  border:1px solid var(--jm-edge,#b0c8e3)!important;
+  box-sizing:border-box;
+}
+.gem-shell[data-app="english-gem"] .gem-composer textarea,
+.gem-shell[data-app="english-gem"] .gem-composer textarea:focus{
+  -webkit-appearance:none;appearance:none;
+  outline:0!important;box-shadow:none!important;
+  -webkit-tap-highlight-color:transparent;
+  caret-color:var(--gem-ink,#292526);
+}
+html[data-eg-hardware-focus] .gem-shell[data-app="english-gem"] .gem-composer textarea:focus-visible{
+  outline:2px solid var(--jm-theme,#33568d)!important;outline-offset:-2px
+}
+html[data-eg-keyboard] .gem-shell[data-app="english-gem"] .gem-composer{margin-bottom:0!important}
+
+/* Cloud audio consent is inline, not an app permission popup. Only visible when needed. */
+.gem-shell[data-app="english-gem"] .eg-voice-disclosure{pointer-events:auto;display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:8px;color:var(--jm-theme);background:var(--jm-soft);border:1px solid var(--jm-edge);border-radius:12px;font-size:13px;line-height:1.4}
+.gem-shell[data-app="english-gem"] .eg-voice-disclosure span{flex:1 1 100%}
+.gem-shell[data-app="english-gem"] .eg-voice-disclosure button{font:inherit;color:inherit;border:1px solid var(--jm-edge);border-radius:8px;padding:8px;background:transparent;min-height:40px}
+.gem-shell[data-app="english-gem"] :is(.eg-voice-disclosure,.eg-cancel-voice)[hidden]{display:none!important}
+.gem-shell[data-app="english-gem"] .gem-composer .eg-cancel-voice{min-width:40px;min-height:40px;font-size:24px;color:var(--jm-theme);background:transparent;border:0;box-shadow:none}
+
+.gem-shell[data-app="english-gem"] .gem-composer .eg-speech-locale{box-sizing:border-box;min-width:30px;width:30px;min-height:40px;height:40px;flex:0 0 30px;color:var(--jm-theme);background:transparent;border:0;box-shadow:none;font-weight:700;font-size:13px;padding:0}
+
+.resume-import-button{flex:0 0 auto;font:inherit;font-size:12px;color:var(--ga-ink,#805216);border:1px solid currentColor;border-radius:8px;background:transparent;padding:3px 7px}.resume-import-button:disabled{opacity:.6}
+
+.gem-file-card:has(.resume-import-review){flex-wrap:wrap}.resume-import-review{flex:1 0 100%;min-width:0;display:flex;flex-wrap:wrap;gap:6px;padding:5px}.resume-import-review small,.resume-import-review textarea{flex:1 0 100%;width:100%}.resume-import-review textarea{box-sizing:border-box;min-height:80px;max-height:180px;overflow:auto;background:rgba(255,255,255,.6);border:1px solid currentColor;border-radius:7px;padding:6px;font-size:14px;color:inherit}.resume-import-review button{font-size:12px;border:1px solid currentColor;background:none;padding:5px 9px;border-radius:6px;color:inherit}
