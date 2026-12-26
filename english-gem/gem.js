@@ -241,7 +241,7 @@ function append(text,kind='',skipPersist=false,meta={engineMode}){if(kind!=='use
   return p.parentNode?.querySelector?.('[data-speak]')||null;
 }
 // App feedback is a normal non-persisted assistant chat message, not a banner.
-function notify(message){if(!message)return;return append(String(message),'notice',true)}
+function notify(message,{reveal=false,voiceConsent=false}={}){if(!message)return;if(voiceConsent){const previous=chat.querySelector('[data-voice-consent-notice]');if(previous){previous.querySelector('.gem-msg').textContent=String(message);chat.appendChild(previous);scrollToLatest();return null}}const result=append(String(message),'notice',true);if(voiceConsent)chat.lastElementChild?.setAttribute('data-voice-consent-notice','');if(reveal)scrollToLatest();return result}
 function ask(message,choices,signal){
  return new Promise(resolve=>{if(signal?.aborted){resolve(false);return}
  const p=document.createElement('p');p.className='gem-msg notice';p.textContent=message;
@@ -337,7 +337,7 @@ root.querySelectorAll('[data-egg-action]').forEach(b=>b.addEventListener('click'
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){panel.hidden=true;showDrawer(false)}});
 document.addEventListener('pointerdown',e=>{if(!panel.hidden&&!panel.contains(e.target)&&!e.target.closest('[data-settings],.gem-identity'))panel.hidden=true});
 window.addEventListener('storage',e=>{if(!session?.uid||storeInvalid||!e.key?.startsWith(journalPrefix(session.uid)))return;threads=mergeJournal(session.uid,threads);renderThreads()});
-window.addEventListener('pagehide',()=>{abort();stopSpeech();voicePlayer?.destroy();window.GoldyGemInput?.reset?.()});
+window.addEventListener('pagehide',()=>{abort();stopSpeech();voicePlayer?.destroy();voicePlayer=null;window.GoldyGemInput?.reset?.()});
 window.addEventListener('goldy:gem-recording-start',stopSpeech);
 
 window.GoldyGem=Object.freeze({
