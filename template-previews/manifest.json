@@ -1,176 +1,176 @@
 {
-  "rendererSha256": "6aba7c710442ae584a1d5616fb972de80ab0ea824022cfc6eb941fcfb402cfc9",
-  "revision": "6aba7c710442",
+  "rendererSha256": "adef798b7ea8ce5dd8779a091799ea0e1558d909dec8e919d3c6bd048b1a6f06",
+  "revision": "adef798b7ea8",
   "defaultColor": "#A17A38",
-  "source": "ResumeData.blank() only; actual renderer placeholder pages; no UID/storage/account fields",
+  "source": "ResumeData.blank() only; actual renderer placeholder pages; no UID/storage/account fields; footer numeral recentered in existing anonymous rasters, preserving all other decoded pixels exactly",
   "width": 300,
   "height": 424,
   "files": [
     {
       "file": "zh-gold.webp",
-      "size": 4242,
-      "sha256": "67be966671329290fb04d10055c2d29961a25487223fe728dc363aecfa04e65f",
+      "size": 13652,
+      "sha256": "b5ddba8aedb465b2fc78df9bf76b0d44781331c2a8a5c9527c57ea1d9053cbaa",
       "width": 300,
       "height": 424
     },
     {
       "file": "zh-navy.webp",
-      "size": 4088,
-      "sha256": "326afce2b6f65d7a2ff2620057d0f4b74a937ae4cbea3c52319d3fdad086e7e0",
+      "size": 13120,
+      "sha256": "aead1d1ef1ae43f9bd3b757fa10ae9c145990549ff0d5891caa26a15a7663f8a",
       "width": 300,
       "height": 424
     },
     {
       "file": "zh-charcoal.webp",
-      "size": 3238,
-      "sha256": "e983e068cac50f7686a20d5c733a2e588007e14a4252aaebb230c450cd9c9501",
+      "size": 7172,
+      "sha256": "865e22dce1cc74aeccd895bba383a02e1f35595e76800363e99fddb99a9d72ea",
       "width": 300,
       "height": 424
     },
     {
       "file": "zh-jade.webp",
-      "size": 3702,
-      "sha256": "da5d6844da7bdeab17759026a38bc1ada0e4b89b595027125b4dcab4ccda2d36",
+      "size": 11378,
+      "sha256": "34ac7a2ac314f08e71b9e8b4ee1c77c7745b03cffca4298cd091730e2aa4d36a",
       "width": 300,
       "height": 424
     },
     {
       "file": "zh-rose.webp",
-      "size": 3406,
-      "sha256": "b60648de78fbd5dee7a5269d52d4929d01f82c8ec41de538658bb5c48e7def35",
+      "size": 9126,
+      "sha256": "05bfd7a2c09a99004cde89d6f2955a390df32d68ac1c9f34bd7515bd98e498a9",
       "width": 300,
       "height": 424
     },
     {
       "file": "zh-blue.webp",
-      "size": 3672,
-      "sha256": "23325ed37b1c734f645556881484f4e25bcbc1b39ae230685f0f32a48ded702b",
+      "size": 9684,
+      "sha256": "f487ad720709919b57001f6912324fa291cedfa82644b6eb5fee8fe95a587653",
       "width": 300,
       "height": 424
     },
     {
       "file": "zh-school.webp",
-      "size": 3800,
-      "sha256": "29fe19a407b171c7e8a54d5f7d4cbb684e1b2fe2ccdacbce45cc88392da1d633",
+      "size": 11044,
+      "sha256": "2f3d106e61f84e8d2053abf5c1e8203a746ab2c4a0c1fcdfce8aa15babe49cf3",
       "width": 300,
       "height": 424
     },
     {
       "file": "zh-ink.webp",
-      "size": 4100,
-      "sha256": "e6373c05af802b01f2abf32afa8c345a67c8b69bd290f35af54c9103fa4e9de8",
+      "size": 14282,
+      "sha256": "a1e5f610bc320edf4f9e25476687f2ca4d9f75f7bc98530b43460d69d16c63ea",
       "width": 300,
       "height": 424
     },
     {
       "file": "zh-sand.webp",
-      "size": 3572,
-      "sha256": "341903271bdc091321dd807ba803e4399db0cbf3745d3525f167d18d86ba3c59",
+      "size": 9942,
+      "sha256": "4ca2384abb227c177303b5fcc2a2518451d180d25012f18a9166818ee82f6969",
       "width": 300,
       "height": 424
     },
     {
       "file": "zh-lilac.webp",
-      "size": 3408,
-      "sha256": "ec1f29344397b0ecf8504e77a9b32cbc43595aa4d44c624dc86291db5c27dd57",
+      "size": 8872,
+      "sha256": "4d4cd4f016631ff89e54599bfa79dfb7c49c1665146b586afa2004b274416de6",
       "width": 300,
       "height": 424
     },
     {
       "file": "zh-olive.webp",
-      "size": 3534,
-      "sha256": "03626c1a8945c6c52993a6a5de8b8f29d5e8ebdd9a6552b137ac95e51f744ce8",
+      "size": 8506,
+      "sha256": "40a34cf687fa582dec8f15b464897c4d1826f08e33431ec69fe9cae52ee7e8ae",
       "width": 300,
       "height": 424
     },
     {
       "file": "zh-copper.webp",
-      "size": 4038,
-      "sha256": "c8d50f72001d2380f9d30fbf055871b653d3b3ae86773391c14e39b8f5043dd4",
+      "size": 12972,
+      "sha256": "12e26eca89176defbc7d20a3716160536a76f6ab12786f92cff5fe3abcb705a8",
       "width": 300,
       "height": 424
     },
     {
       "file": "en-gold.webp",
-      "size": 4314,
-      "sha256": "4d1884f195e3efead233b3d2a769faf0b357df7c03bc9e747ac8c15304c58517",
+      "size": 14104,
+      "sha256": "22c7bdb614d1225d26755c8302e9451d0e6a8407fe3c358712933fba957dbe78",
       "width": 300,
       "height": 424
     },
     {
       "file": "en-navy.webp",
-      "size": 4110,
-      "sha256": "50390ea92d5498bbd7908997b5562c8be87adb8145ef69819d84dc0dbfabdcd4",
+      "size": 14388,
+      "sha256": "4bfe3b60bdda9622b42116b750f0f9700ca8aa1bb8984545124f9166c01c2c5a",
       "width": 300,
       "height": 424
     },
     {
       "file": "en-charcoal.webp",
-      "size": 3366,
-      "sha256": "49fea0fee60b043af1c5a9085847e332eceec4164605391dc8128b68d20be051",
+      "size": 7374,
+      "sha256": "4280c41f3e9d77fb0ab968016ab04eec79a3f68a6002d95e69aab990eefdf5cd",
       "width": 300,
       "height": 424
     },
     {
       "file": "en-jade.webp",
-      "size": 3996,
-      "sha256": "371703c63a48ea75aef976e961c7fe6e25e617a824bb11867901f31c96ba33fc",
+      "size": 12468,
+      "sha256": "368fd01d2766dffc40ab37de3f2f57042a620ccc22a1aefd10167ff313a6ee0b",
       "width": 300,
       "height": 424
     },
     {
       "file": "en-rose.webp",
-      "size": 3464,
-      "sha256": "e47633655240e7a3c02d276024df78a7c5168fe4355f97d2f46efbdf3499673e",
+      "size": 8760,
+      "sha256": "504d17e753230bfa1d668bd3ff9f6804b068fb0203e108d118da6dea27485b33",
       "width": 300,
       "height": 424
     },
     {
       "file": "en-blue.webp",
-      "size": 3704,
-      "sha256": "c9a38d3a00958eada3d4e246dddfa42deea44bbced78b56825c64c0a2dc145c6",
+      "size": 9902,
+      "sha256": "b1a3021c48fc710362259646b0d71d1320d3d59e5dd240f637a15168bf1b4485",
       "width": 300,
       "height": 424
     },
     {
       "file": "en-school.webp",
-      "size": 4028,
-      "sha256": "383bc755c77c6ea274c8328864b540ccb6dfdebd84a1307e4cafbba92b5adf75",
+      "size": 12336,
+      "sha256": "2da005ae866dd465066960746514a174498e50cf8b8c315a399178f15ad3c599",
       "width": 300,
       "height": 424
     },
     {
       "file": "en-ink.webp",
-      "size": 4186,
-      "sha256": "9e9065b2dd95167be39079f09c19ffc003e62454e56bb7cb0c228bc9ac0552a7",
+      "size": 14916,
+      "sha256": "2a467f0bb18385c93a2aaf27163cfb2150cfeff8fc6f974f753a42203c5d66dc",
       "width": 300,
       "height": 424
     },
     {
       "file": "en-sand.webp",
-      "size": 3582,
-      "sha256": "0e07926de6ad7e2ebacb0be6ba76f750e3e0b3e41c82c3b21bf6cfc69453b535",
+      "size": 9670,
+      "sha256": "618d2687d73b2810a96c0d293689c6e879c8390c6443ec7b41e4e2d1f63f4ad2",
       "width": 300,
       "height": 424
     },
     {
       "file": "en-lilac.webp",
-      "size": 3468,
-      "sha256": "e8d5edfab311bc5924c36b28dae12d32714662a84c9a30723b5b89ac6d123c23",
+      "size": 9112,
+      "sha256": "a4704ca015d2276c6586ce49db3c5ad3126167062dd895e1029cf98381d5906c",
       "width": 300,
       "height": 424
     },
     {
       "file": "en-olive.webp",
-      "size": 3632,
-      "sha256": "f45075325d4a141680e08d0c3776c917c075070b1753c7620c1c2cad913f7aad",
+      "size": 8530,
+      "sha256": "68b7bc6a78092427881bc773b7855f3b2c82cfd1139dbad5e9b7a7b7a7fe0117",
       "width": 300,
       "height": 424
     },
     {
       "file": "en-copper.webp",
-      "size": 4128,
-      "sha256": "a41282ef72bb19e4929c3c2b27b3adfce76d657506f94c0e7d2e18499df25407",
+      "size": 13152,
+      "sha256": "2f358a9d97f6b1e063000ffc7fbfb1db524bf311b245f3cc8852a64773853ba6",
       "width": 300,
       "height": 424
     }

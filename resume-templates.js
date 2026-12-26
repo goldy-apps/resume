@@ -17,7 +17,7 @@ const styles=[
 ].map(([id,category,color,pale,layout,descriptor])=>({id,category,color,pale,layout,descriptor}));
 const get=id=>styles.find(s=>s.id===id)||styles[0];
 const scalar=v=>typeof v==='string'?v.trim():'';
-const list=v=>Array.isArray(v)?v.filter(x=>typeof x==='string'&&x.trim()).map(x=>x.trim()):[];
+const list=v=>Array.isArray(v)?v.filter(x=>typeof x==='string').map(x=>window.ResumeData?.plainListItem?.(x)??x.trim()).filter(Boolean):[];
 const fields=['name','role','contact','age','educationLevel','yearsExperience','location','targetSalary','availability'];
 const sectionKeys=['summary','advantages','experience','education','skills','certificates'];
 const labels={
@@ -231,7 +231,7 @@ function pages(p={},id,placeholder=false,options={}){
     try{c.drawImage(src,(iw-side)/2,(ih-side)/2,side,side,b.x,b.y,b.w,b.h)}catch{/* An unreadable image must not block the resume. */}
    }
   }
-  c.font=font(13,400);c.fillStyle='#626C75';c.fillText(String(i+1),W-42,H-31);
+  c.font=font(13,400);c.fillStyle='#626C75';c.textAlign='center';c.fillText(String(i+1),W/2,H-31);
   const factual=fields.filter(k=>!hidden.has('basic')||['name','role'].includes(k)).map(k=>scalar(p[k])).filter(Boolean);
   s.canvas.setAttribute('role','img');
   s.canvas.setAttribute('aria-label',factual.length||ordered.some(e=>e.items.length)?[...factual,...ordered.filter(e=>e.items.length).map(e=>e.label+' '+e.items.join('；'))].join('；'):(en?'Blank resume template':'空白简历模板'));

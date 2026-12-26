@@ -16,14 +16,40 @@
   }catch{return {ready:false,owner:null,error:'account/unavailable'}}
  }
  const authKey=x=>x.ready?'ready:'+x.owner+':'+x.verified:'pending:'+x.error;
+ // Reuse the established visual-viewport contract only for an actual
+ // editing keyboard. Never reposition the fixed nav from a stale viewport.
+ function installAccountViewport(win){
+  const doc=win.document,root=doc.documentElement,vv=win.visualViewport;
+  if(!root?.style||typeof root.toggleAttribute!=='function'||!win.MutationObserver)return;
+  const panel=()=>doc.getElementById('goldy-coachmark');
+  let observed=null;
+  const sync=()=>{
+   const p=panel(),shown=!!p&&!p.hidden&&Boolean(p.dataset.accountView)&&!p.hasAttribute('data-inline-profile');
+   const unzoomed=!!vv&&Math.abs(vv.scale-1)<.01;
+   const a=doc.activeElement,editing=!!shown&&p.contains(a)&&a?.matches?.('input:not([type=button]):not([type=checkbox]):not([type=file]),textarea,[contenteditable=true]');
+   const gap=unzoomed?Math.max(win.innerHeight,root.clientHeight)-vv.height:0;
+   // A tap can blur the input before the keyboard actually retracts.
+   const keyboard=shown&&unzoomed&&gap>120&&(editing||root.hasAttribute('data-resume-account-keyboard'));
+   root.toggleAttribute('data-resume-account-keyboard',!!keyboard);
+   if(keyboard){root.style.setProperty('--resume-account-vtop',Math.max(0,vv.offsetTop)+'px');root.style.setProperty('--resume-account-vbottom',Math.max(0,vv.offsetTop+vv.height)+'px')}
+   else{root.style.removeProperty('--resume-account-vtop');root.style.removeProperty('--resume-account-vbottom')}
+  };
+  const observer=new win.MutationObserver(sync);
+  const bind=()=>{const p=panel();if(p!==observed){observer.disconnect();observed=p;if(p)observer.observe(p,{attributes:true,attributeFilter:['hidden','data-account-view','data-inline-profile']})}sync()};
+  for(const event of ['resize','pageshow'])win.addEventListener(event,sync);
+  vv?.addEventListener('resize',sync);vv?.addEventListener('scroll',sync);
+  doc.addEventListener('focusin',sync);doc.addEventListener('focusout',()=>win.requestAnimationFrame(sync));
+  doc.addEventListener('goldy:chrome-ready',bind);bind();
+ }
  function install(win,{initialView,onView,onRefresh,canNavigate=()=>true}){
   const doc=win.document,nav=doc.getElementById('resume-nav');
   if(!nav||!allowed.has(initialView)||typeof onView!=='function'||typeof onRefresh!=='function')throw Error('Resume route unavailable');
   let current=initialView,lastAccount=null,readyPromise=null;
   function shell(view){
    doc.body.dataset.view=view;
-   if(view==='me'){doc.body.dataset.goldyCommonShell='';doc.body.dataset.goldyPageBg='preserve'}
-   else{delete doc.body.dataset.goldyCommonShell;delete doc.body.dataset.goldyPageBg}
+   // Shared header and its cloned account dialog must use the same canonical
+   // layout on every business route. Preserve the app's own white/art canvas.
+   doc.body.dataset.goldyCommonShell='';doc.body.dataset.goldyPageBg='preserve';
    const header=doc.getElementById('account-header');if(header)header.hidden=view!=='me';
    for(const a of nav.querySelectorAll('a[data-view]')){if(a.dataset.view===view)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')}
   }
@@ -65,7 +91,7 @@
    readyPromise=Promise.resolve().then(()=>a.whenReady()).then(()=>refresh('provider-ready')).catch(()=>refresh('provider-error'));
   }
   doc.addEventListener('goldy:chrome-ready',connect);
-  shell(current);refresh('initial',true);connect();
+  shell(current);installAccountViewport(win);refresh('initial',true);connect();
   return Object.freeze({navigate,refresh:()=>refresh('explicit-refresh',true),view:()=>current,account:()=>account(win)});
  }
  const api=Object.freeze({route,account,authKey,install});
