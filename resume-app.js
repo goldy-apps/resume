@@ -32,8 +32,8 @@ function management(s){const pane=el('div','management');function group(title,id
 function resumeName(profile,f){
  const clean=x=>String(x||'').replace(/[\\/:*?"<>|\x00-\x1f]/g,'_').trim().slice(0,90);
  const custom=clean(f?.title),name=clean(profile?.name);
- if(custom)return custom.replace(/\.(?:pdf|docx)$/i,'')||L('简历','Resume');
- if(!name||/^(你的姓名|姓名|请输入姓名|your name|未命名)$/i.test(name))return L('简历','Resume');
+ if(custom&&!/^(简历|未命名简历|Resume)(\.pdf)?$/i.test(custom))return custom.replace(/\.(?:pdf|docx)$/i,'')||L('简历','Resume');
+ if(!name||/^(你的姓名|姓名|请输入姓名|your name|未命名|待填写|待补充|简历|未命名简历|resume)$/i.test(name))return L('简历','Resume');
  return L(name+'的简历',name+"'s Resume")
 }
 function pdfActions(blob,name,owner){
@@ -43,26 +43,104 @@ function pdfActions(blob,name,owner){
  dialog.addEventListener('close',release,{once:true});observer=new MutationObserver(()=>{if(!download.isConnected||!dialog.open)release()});observer.observe(dialog,{childList:true,subtree:true,attributes:true,attributeFilter:['open']});
  download.addEventListener('click',e=>{if(owner!==D.owner()){e.preventDefault();dialog.close();return}toast(L('PDF 已交给浏览器下载。','PDF handed to your browser for download.'))});
  let supported=false;try{supported=typeof navigator.share==='function'&&typeof navigator.canShare==='function'&&navigator.canShare({files:[file]})}catch{}
- let sharing=false;const shareNative=async()=>{if(sharing)return;if(owner!==D.owner()){dialog.close();return}sharing=true;try{await navigator.share({files:[file],title:file.name.replace(/\.pdf$/i,'')});if(download.isConnected&&dialog.open)dialog.close()}catch(e){if(e?.name==='AbortError'){if(download.isConnected&&dialog.open)dialog.close()}else toast(L('系统分享未完成，请下载 PDF 后分享。','File sharing did not finish. Download the PDF and share it instead.'))}finally{sharing=false}};
+ let sharing=false;const shareNative=async()=>{if(sharing)return;if(owner!==D.owner()){dialog.close();return}sharing=true;try{await navigator.share({files:[file]});if(download.isConnected&&dialog.open)dialog.close()}catch(e){if(e?.name==='AbortError'){if(download.isConnected&&dialog.open)dialog.close()}else toast(L('系统分享未完成，请下载 PDF 后分享。','File sharing did not finish. Download the PDF and share it instead.'))}finally{sharing=false}};
  const native=button(L('系统分享 PDF','Share PDF via device'),shareNative);
  return {buttons:[download,...(supported?[native]:[])],download,supported,shareNative};
 }
-function pickDownload(profile,id,f=null){if(!T.has(profile)){toast(L("请先在 Gem填写资料。","Add your details in Gem first."));return}modal(L("下载简历","Download resume"));const attachmentBox=el('p','',f?.attachments.length?L("PDF 将合并 PDF、PNG、JPEG 证书页；其他文件作为 PDF 内嵌附件。Word 将附加图片、保留其他附件名称，可另存原件。","PDF combines PDF, PNG and JPEG certificate pages and embeds other files. Word includes images and lists other attachments; originals can be saved separately."):L("选择文件格式。","Choose a file format."));dialog.append(attachmentBox);const run=(fmt,bundle=false)=>safe(async()=>{const owner=D.owner();const files=[];if(f)for(const meta of f.attachments){const file=await A.get(owner,f.id,meta.id);if(!file)throw Error(L("附件原件缺失：","Missing attachment: ")+meta.name);files.push(new File([file],meta.name,{type:meta.type}))}const opt=f?await P.finalOptions(f,owner,()=>owner===D.owner()):{color:tone(id)};const blob=await E[fmt](profile,id,files,opt);if(owner!==D.owner())throw Error(L("账号已切换","Account changed"));if(!dialog.open||!attachmentBox.isConnected)return;const name=resumeName(profile,f)+'.'+(fmt==='pdf'?'pdf':'docx');if(fmt==='pdf'){modal(L('PDF 已准备好','PDF is ready'));dialog.append(el('p','',L('下载 PDF，或使用系统分享保存到文件。','Download PDF, or use device sharing to save the file.')));const output=pdfActions(blob,name,owner);actions(...output.buttons);if(navigator.userActivation?.isActive===true)output.download.click();return}if(bundle){const zip=await ResumeZip.bundle(blob,name,files);if(owner!==D.owner())throw Error(L("账号已切换","Account changed"));if(!dialog.open||!attachmentBox.isConnected)return;E.save(zip,name.replace(/\.[^.]+$/,'')+L("-含全部附件.zip","-with-attachments.zip"))}else E.save(blob,name);dialog.close();toast(L("文件生成成功，已交给浏览器下载。","File generated and handed to your browser for download."))});actions(button('PDF',run('pdf')),button('Word',run('word')),...(f?.attachments.length?[button(L("Word＋全部附件 ZIP","Word + all attachments ZIP"),run('word',true))]:[]))}
-function share(profile,id,f=null){return safe(async()=>{if(!T.has(profile)){toast(L("请先在 Gem填写资料。","Add your details in Gem first."));return}const owner=D.owner();if(!owner)throw Error(L('账号已切换','Account changed'));modal(L("分享简历","Share resume"));const preparing=el('p','',L('正在准备简历 PDF…','Preparing resume PDF…'));dialog.append(preparing);actions();const opt=f?await P.finalOptions(f,owner,()=>owner===D.owner()):{color:tone(id)};const blob=await E.pdf(profile,id,[],opt);if(owner!==D.owner())throw Error(L('账号已切换','Account changed'));if(!dialog.open||!preparing.isConnected)return;modal(L('分享简历','Share resume'));dialog.append(el('p','',L('直接分享 PDF 文件，或下载后分享。包含简历正文及头像（如有），不含附件。','Share the PDF file directly, or download and share it. Includes resume and portrait, if present, but not attachments.')));const name=resumeName(profile,f)+'.pdf';const output=pdfActions(blob,name,owner);
- // Link sharing is an explicitly selected alternative, never the fallback
- // of a file share. Short links only; they still expose the selected snapshot.
- const copy=button(L('复制短链接','Copy short link'),async()=>{if(owner!==D.owner()){dialog.close();return}let url='';try{const dataOptions=f?P.forShare(opt):{color:tone(id)};const data=JSON.stringify({profile,id,presentation:dataOptions}),base=new TextEncoder().encode(data);let str='';for(const x of base)str+=String.fromCharCode(x);const frag=btoa(str).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');const target=new URL('shared.html',location.href);target.hash='resume='+frag;if(target.href.length<=1800)url=target.href}catch{}if(!url){toast(L('简历快照过长或不适合链接分享，请使用 PDF。','The snapshot is too long or unsuitable for a link. Use the PDF.'));return}try{await navigator.clipboard.writeText(url);toast(L('链接已复制','Link copied'))}catch{const field=el('textarea');field.value=url;field.readOnly=true;field.rows=3;dialog.append(field);field.select();toast(L('请长按复制链接','Press and hold to copy the link'))}});
- dialog.append(el('p','',L('短链接仅为备用，可能被接收应用截断。任何持有链接的人可查看快照及头像，链接不可撤销。','A short link is optional and may be truncated by receiving apps. Anyone with the link can view the snapshot and portrait; it cannot be revoked.')));actions(...output.buttons,copy);if(output.supported&&navigator.userActivation?.isActive===true)await output.shareNative()})()}
-
+function pickDownload(profile,id,f=null){if(!T.has(profile)){toast(L("请先在 Gem填写资料。","Add your details in Gem first."));return}modal(L("下载简历","Download resume"));const attachmentBox=el('p','',f?.attachments.length?L("PDF 将合并 PDF、PNG、JPEG 证书页；其他文件作为 PDF 内嵌附件。Word 将附加图片、保留其他附件名称，可另存原件。","PDF combines PDF, PNG and JPEG certificate pages and embeds other files. Word includes images and lists other attachments; originals can be saved separately."):L("选择文件格式。","Choose a file format."));dialog.append(attachmentBox);const run=(fmt,bundle=false)=>safe(async()=>{const owner=D.owner();const files=[];if(f)for(const meta of f.attachments){const file=await A.get(owner,f.id,meta.id);if(!file)throw Error(L("附件原件缺失：","Missing attachment: ")+meta.name);files.push(new File([file],meta.name,{type:meta.type}))}const opt=f?await P.finalOptions(f,owner,()=>owner===D.owner()):{color:tone(id)};const blob=await E[fmt](profile,id,files,opt);if(owner!==D.owner())throw Error(L("账号已切换","Account changed"));if(!dialog.open||!attachmentBox.isConnected)return;const name=resumeName(profile,profile.name?null:f)+'.'+(fmt==='pdf'?'pdf':'docx');if(fmt==='pdf'){modal(L('PDF 已准备好','PDF is ready'));dialog.append(el('p','',L('下载 PDF，或使用系统分享保存到文件。','Download PDF, or use device sharing to save the file.')));const output=pdfActions(blob,name,owner);actions(...output.buttons);if(navigator.userActivation?.isActive===true)output.download.click();return}if(bundle){const zip=await ResumeZip.bundle(blob,name,files);if(owner!==D.owner())throw Error(L("账号已切换","Account changed"));if(!dialog.open||!attachmentBox.isConnected)return;E.save(zip,name.replace(/\.[^.]+$/,'')+L("-含全部附件.zip","-with-attachments.zip"))}else E.save(blob,name);dialog.close();toast(L("文件生成成功，已交给浏览器下载。","File generated and handed to your browser for download."))});actions(button('PDF',run('pdf')),button('Word',run('word')),...(f?.attachments.length?[button(L("Word＋全部附件 ZIP","Word + all attachments ZIP"),run('word',true))]:[]))}
+const readyPDF=new WeakMap();
+function share(trigger,profile,id,f=null,override=''){return safe(async()=>{
+ const owner=D.owner();
+ if(!owner||!T.has(profile))return toast(L('请先确认账号和简历资料','Check your account and resume'));
+ const label=trigger.querySelector('span'),set=t=>{label.textContent=t;trigger.setAttribute('aria-label',t)};
+ const snapshot=()=>JSON.stringify([owner,D.read().revision,id,profile,f,f?null:tone(id)]);
+ const sourceSlide=trigger.closest(".resume-cache-pane")?.querySelector(".resume-slider"),origin=current;
+ const key=snapshot(),saved=readyPDF.get(trigger);
+ const valid=()=> (!sourceSlide||origin===current)&&trigger.isConnected&&!trigger.closest('[hidden]')&&owner===D.owner()&&key===snapshot();
+ const retry=saved&&saved.key===key&&Date.now()<saved.expiry;
+ const base=override||resumeName(profile,null);
+ if(!retry&&!override&&/^(简历|Resume)$/.test(base)){
+  const bar=trigger.parentElement;
+  if(bar.querySelector('form'))return;
+  const form=el('form'),input=el('input');
+  input.placeholder=L('这份简历缺少姓名，请填写文件署名','Missing name for this file');
+  input.maxLength=48;input.setAttribute('aria-label',input.placeholder);
+  form.style.cssText='position:absolute;bottom:100%;left:0;right:0;background:Canvas;color:CanvasText;display:flex;padding:10px;gap:8px';
+  input.style.cssText='flex:1;min-width:0;font-size:16px';
+  const next=button(L('继续','Continue'),null);next.type='submit';
+  form.append(input,next,button(L('取消','Cancel'),()=>form.remove()));
+  form.onsubmit=e=>{e.preventDefault();if(!valid()){form.remove();return}
+   const name=resumeName({name:input.value});if(/^(简历|Resume)$/.test(name)){input.focus();return}
+   form.remove();share(trigger,profile,id,f,name)};
+  bar.style.setProperty('overflow','visible','important');bar.append(form);input.focus();return
+ }
+ readyPDF.delete(trigger);
+ set(L('准备中','Preparing'));
+ let pending=false;
+ try{
+  let file=retry?saved.file:null;
+  if(!file){
+   const opt=f?await P.finalOptions(f,owner,()=>owner===D.owner()):{color:tone(id)};
+   const blob=await E.pdf(profile,id,[],opt);
+   file=new File([blob],base+'.pdf',{type:'application/pdf'})
+  }
+  if(!valid())return;
+  const payload={files:[file]};
+  if(!navigator.share||(navigator.canShare&&!navigator.canShare(payload))){
+   E.save(file,file.name);toast(L('此设备不支持直接分享文件，已转为下载 PDF','File sharing unavailable. Downloading PDF.'));return
+  }
+  try{
+   if(navigator.userActivation?.isActive===false&&!retry)throw {name:'NotAllowedError'};
+   await navigator.share(payload)
+  }catch(e){
+   if(e?.name==='AbortError'||!valid())return;
+   if(e?.name!=='NotAllowedError'||retry)return toast(L('分享未完成，请用下载按钮保存 PDF','Use Download to save the PDF'));
+   pending=true;
+   const entry={file,key,expiry:Date.now()+60000};readyPDF.set(trigger,entry);
+   set(L('点此发送','Send PDF'));toast(L('PDF 已生成，请再点一次发送','PDF ready. Tap again to send.'));
+   setTimeout(()=>{if(readyPDF.get(trigger)===entry){readyPDF.delete(trigger);set(L('分享','Share'))}},60000)
+  }
+ }finally{if(!pending)set(L('分享','Share'))}
+})()}
 function finalize(profile,id){if(!T.has(profile)){toast(L("先在 Gem输入资料再定稿。","Enter your details in Gem before finalising."));return}if(mutate(s=>s.finals.push({id:crypto.randomUUID(),template:id,profile:D.normalize(profile),createdAt:Date.now(),attachments:[],presentation:{color:tone(id),hiddenSections:[],photoId:null}})))navigation?.navigate('final')}
 const paths={preview:'<path d="M2 12Q12 -3 22 12Q12 27 2 12Z"/><circle cx="12" cy="12" r="3"/>',download:'<path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/>',finalize:'<path d="M6 12l4 4 9-9M5 3h14v18H5z"/>',share:'<path d="M12 15V3m-4 4 4-4 4 4M8 10H5v11h14V10h-3"/>',hide:'<path d="M5 12h14"/>',trash:'<path d="M4 6h16M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7m4-7v7"/>',attachment:'<path d="m8 12 6-6a4 4 0 0 1 6 6l-9 9a6 6 0 0 1-8-8l9-9a2 2 0 0 1 3 3l-9 9a1 1 0 0 0 2 2l8-8"/>',edit:'<path d="m4 16 12-12 4 4-12 12H4zM14 6l4 4"/>',photo:'<rect x="3" y="6" width="18" height="15" rx="2"/><circle cx="12" cy="13" r="3"/><path d="M8 6l2-3h4l2 3"/>'};
 function svg(k){const n=document.createElementNS('http://www.w3.org/2000/svg','svg');n.setAttribute('viewBox','0 0 24 24');n.setAttribute('aria-hidden','true');n.setAttribute('fill','none');n.setAttribute('stroke','currentColor');n.setAttribute('stroke-width','1.7');n.setAttribute('stroke-linecap','round');n.setAttribute('stroke-linejoin','round');n.innerHTML=paths[k]||'';return n}
 function toolbar(items){const bar=el('div','resume-actions');bar.style.setProperty('--actions-count',items.length);bar.setAttribute('role','group');bar.setAttribute('aria-label',L('简历操作','Resume actions'));for(const [id,label,fn] of items){const b=button('',fn);b.dataset.resumeAction=id;b.title=label;b.setAttribute('aria-label',label);b.append(svg(id),el('span','',label));bar.append(b)}screen.append(bar);return bar}
+function bindSlides(slides,count,number){
+ let start;
+ const go=index=>{
+  if(index<0||index>=count||!slides.clientWidth)return;
+  slides.parentElement?.querySelector(".resume-actions form")?.remove();current=index;slides.scrollLeft=index*slides.clientWidth;number()
+ };
+ const listen=(name,fn)=>slides.addEventListener(name,fn,{passive:true});
+ const zoom=()=>window.visualViewport?.scale>1.01;
+ slides.style.setProperty('touch-action','pan-y pinch-zoom','important');
+ listen('touchstart',e=>{
+  const t=e.touches[0];start=e.touches.length===1&&!zoom()?{x:t.clientX,y:t.clientY,i:current}:null
+ });
+ listen('touchmove',e=>{if(e.touches.length!==1||zoom())start=null});
+ listen('touchcancel',()=>start=null);
+ listen('touchend',e=>{
+  const a=start;start=null;
+  if(!a||e.touches.length||zoom()||!e.changedTouches.length)return;
+  const t=e.changedTouches[0],dx=t.clientX-a.x,dy=t.clientY-a.y;
+  if(Math.abs(dx)>=36&&Math.abs(dx)>Math.abs(dy)*1.35)go(a.i+(dx<0?1:-1))
+ });
+ return go
+}
 function slider(s){const ids=T.styles.filter(t=>active(s,t.id)&&(category==='全部'||t.category===category)).map(t=>t.id);if(!ids.length){empty(L("还没有勾选显示的简历。","No resumes selected for display."),()=>{category='模板';render()},L("选择模板","Choose templates"));return}current=Math.min(current,ids.length-1);const slides=el('div','resume-slider');for(const id of ids){const sl=el('article','resume-slide');sl.append(...T.pages(draft(s.profile),id,true,{color:tone(id),textLayer:true}).map(T.vector));slides.append(sl)}screen.append(slides);slides.scrollLeft=current*slides.clientWidth;const tip=el('div','preview-guide'),indicator=el('b'),back=button(L('‹ 继续选','‹ Select'),()=>{category='模板';render()});
  tip.append(back,indicator,el('span','',ids.length>1?L('左右换模板 · 上下看内容','Swipe ↔ · Scroll ↕'):L('上下看内容','Scroll ↕')));screen.append(tip);
  function number(){indicator.textContent=L('第 '+(current+1)+' / '+ids.length+' 款',(current+1)+' / '+ids.length)}
+ const go=bindSlides(slides,ids.length,number);
+ if(ids.length>1){
+ const pager=el('div');indicator.replaceWith(pager);
+ pager.style.cssText='display:flex;align-items:center;white-space:nowrap';
+ const arrow=(sign,delta,title)=>{const b=button(sign,()=>go(current+delta));b.setAttribute('aria-label',title);b.style.cssText='min-width:28px;padding:0;font-size:20px';return b};
+ pager.append(arrow('‹',-1,L('上一款','Previous')),indicator,arrow('›',1,L('下一款','Next')));
+ tip.lastElementChild.textContent=L('左右滑动','Swipe')
+ }
  number();slides.addEventListener('scroll',()=>{if(!slides.clientWidth)return;current=Math.min(ids.length-1,Math.max(0,Math.round(slides.scrollLeft/slides.clientWidth)));number()},{passive:true});
-  toolbar([['download',L('下载','Download'),()=>pickDownload(draft(D.read().profile),ids[current])],['finalize',L('定稿','Finalise'),()=>finalize(draft(D.read().profile),ids[current])],['share',L('分享','Share'),()=>share(draft(D.read().profile),ids[current])],['hide',L('移除','Hide'),()=>mutate(a=>{const id=ids[current];if(!a.removed.includes(id))a.removed.push(id)})],['trash',L('删除','Delete'),()=>mutate(a=>{const id=ids[current];if(!a.trash.includes(id))a.trash.push(id);a.removed=a.removed.filter(x=>x!==id)})]])}
+  toolbar([['download',L('下载','Download'),()=>pickDownload(draft(D.read().profile),ids[current])],['finalize',L('定稿','Finalise'),()=>finalize(draft(D.read().profile),ids[current])],['share',L('分享','Share'),e=>share(e.currentTarget,draft(D.read().profile),ids[current])],['hide',L('移除','Hide'),()=>mutate(a=>{const id=ids[current];if(!a.removed.includes(id))a.removed.push(id)})],['trash',L('删除','Delete'),()=>mutate(a=>{const id=ids[current];if(!a.trash.includes(id))a.trash.push(id);a.removed=a.removed.filter(x=>x!==id)})]])}
 const labels={name:['姓名','Name'],role:['目标职位','Target role'],contact:['联系方式','Contact details'],age:['年龄','Age'],educationLevel:['学历','Education level'],yearsExperience:['工作年限','Years of experience'],location:['期望地点','Location'],targetSalary:['期望薪资','Desired salary'],availability:['到岗时间','Availability'],summary:['个人简介','Summary'],advantages:['个人优势','Strengths'],experience:['工作经历','Work experience'],education:['教育背景','Education'],skills:['职业专业技能','Professional skills'],certificates:['资格证书','Certificates']};
 const labelFor=k=>L(...(labels[k]||[k,k]));const basicKeys=['name','role','contact','age','educationLevel','yearsExperience','location','targetSalary','availability'];
 function currentFinal(id,owner=D.owner()){if(!owner||owner!==D.owner())return null;return D.read(owner).finals.find(q=>q.id===id)||null}
@@ -109,8 +187,8 @@ function finalDetail(f){
  screen.append(pane);
  const download=['download',L('下载','Download'),()=>pickDownload(f.profile,f.template,f)];
  const toggle=[preview?'edit':'preview',preview?L('返回编辑','Edit'):L('预览','Preview'),()=>{previewId=preview?null:f.id;render({force:true});const fresh=screen.querySelector('.final-detail');if(fresh)fresh.scrollTop=0}];
- if(preview){toolbar([download,toggle,['share',L('分享','Share'),()=>share(f.profile,f.template,f)]]);return}
- toolbar([download,toggle,['share',L('分享','Share'),()=>share(f.profile,f.template,f)],['hide',L('移除','Hide'),()=>hideFinal(f)],['trash',L('删除','Delete'),()=>hideFinal(f,true)],['attachment',L('附件','Attach'),()=>showAttachments(f.id)]])}
+ if(preview){toolbar([download,toggle,['share',L('分享','Share'),e=>share(e.currentTarget,f.profile,f.template,f)]]);return}
+ toolbar([download,toggle,['share',L('分享','Share'),e=>share(e.currentTarget,f.profile,f.template,f)],['hide',L('移除','Hide'),()=>hideFinal(f)],['trash',L('删除','Delete'),()=>hideFinal(f,true)],['attachment',L('附件','Attach'),()=>showAttachments(f.id)]])}
 let shelf='all',query='',order='recent';
 function finalList(s){
  const uid=D.owner(),all=s.finals,active=all.filter(f=>!f.trashed&&!f.hidden);

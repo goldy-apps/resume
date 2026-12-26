@@ -7,7 +7,7 @@ async function writeResume(d,canvases,w,h){
  const chars=[...new Set(canvases.flatMap(c=>c._lines.flatMap(l=>Array.from(l[1]))))];
  const blocks=[...new Set(chars.map(ch=>ch.codePointAt(0)>>11))],glyphs=new Map();
  for(let i=0;i<blocks.length;i+=4)await Promise.all(blocks.slice(i,i+4).map(async block=>{
-  const url=new URL('font-resume/'+block+'.bin?v=2230',document.baseURI);
+  const url=new URL('font-resume/'+block+'.bin?v=2319',document.baseURI);
   const res=await fetch(url,{cache:'force-cache',credentials:'omit'});
   if(!res.ok)throw Error('PDF 字库加载失败，请检查网络或使用 Word');
   const data=await new Response(res.body.pipeThrough(new DecompressionStream('gzip'))).json();
