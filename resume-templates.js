@@ -243,25 +243,43 @@ function pages(p={},id,placeholder=false,options={}){
  for(const [region,groups,smallTrack] of tracks)renderTrack(region,groups,smallTrack);
  for(let i=0;i<ps.length;i++){
   const s=ps[i],c=s.canvas.getContext('2d');
+  s.canvas._lines=[];
+  const paintText=op=>{
+   const str=String(op[1]);c.font=font(op[4],op[6]);c.fillStyle=op[5];
+   if(options.textLayer)s.canvas._lines.push([...op.slice(0,1),str,...op.slice(2),width(str,op[4],op[6])]);
+   else c.fillText(str,op[2],op[3])
+  };
   for(const op of [...s.base,...s.ops]){
    if(op[0]==='ornament'&&c.bezierCurveTo){
     c.save();c.beginPath();c.rect(0,0,W,op[1]);c.clip();c.lineWidth=.8;c.strokeStyle='rgba(230,198,133,.24)';
     for(let j=0;j<24;j++){c.beginPath();if(luxe){c.moveTo(W*.53+j*9,op[1]);c.bezierCurveTo(W*.9,op[1]*.72-j*4,W*.78,24+j*3,W,30+j*4)}else{c.ellipse(W-70,55,130+j*6,76+j*3,-.55,0,Math.PI*2)}c.stroke()}c.restore();
    }
    if(op[0]==='rect'){c.fillStyle=op[1];c.fillRect(op[2],op[3],op[4],op[5])}
-   else if(op[0]==='text'){c.font=font(op[4],op[6]);c.fillStyle=op[5];c.fillText(op[1],op[2],op[3])}
+   else if(op[0]==='text'){paintText(op)}
    else if(op[0]==='photo'&&typeof c.drawImage==='function'){
     const src=op[1],b=op[2],iw=Number(src.naturalWidth||src.videoWidth||src.width),ih=Number(src.naturalHeight||src.videoHeight||src.height),side=Math.min(iw,ih);
     try{c.drawImage(src,(iw-side)/2,(ih-side)/2,side,side,b.x,b.y,b.w,b.h)}catch{/* An unreadable image must not block the resume. */}
    }
   }
   if(luxe){c.fillStyle=color;c.fillRect(0,H-49,W,49)}
-  c.font=font(13,400);c.fillStyle=luxe?onColor(color):'#626C75';c.textAlign='center';c.fillText(String(i+1),W/2,H-31);
+  c.font=font(13,400);c.fillStyle=luxe?onColor(color):'#626C75';c.textAlign='center';if(options.textLayer)paintText(['text',String(i+1),(W-width(String(i+1),13))/2,H-31,13,luxe?onColor(color):'#626C75',400]);else c.fillText(String(i+1),W/2,H-31);
   const factual=fields.filter(k=>!hidden.has('basic')||['name','role'].includes(k)).map(k=>scalar(p[k])).filter(Boolean);
   s.canvas.setAttribute('role','img');
   s.canvas.setAttribute('aria-label',factual.length||ordered.some(e=>e.items.length)?[...factual,...ordered.filter(e=>e.items.length).map(e=>e.label+' '+e.items.join('；'))].join('；'):(en?'Blank resume template':'空白简历模板'));
  }
  return ps.map(s=>s.canvas);
 }
-window.ResumeTemplates={styles,get,has,pages,sections,sectionEntries};
+function vector(c){
+ const ns='http://www.w3.org/2000/svg',view=document.createElementNS(ns,'svg');
+ view.setAttribute('viewBox','0 0 '+c.width+' '+c.height);
+ view.style.cssText='display:block;width:100%;height:auto;max-width:794px;margin:auto;user-select:text;-webkit-user-select:text;touch-action:pan-y pinch-zoom';
+ const bg=document.createElementNS(ns,'image');bg.setAttribute('href',c.toDataURL('image/png'));bg.setAttribute('width',c.width);bg.setAttribute('height',c.height);bg.style.pointerEvents='none';view.append(bg);
+ for(const [,str,x,y,size,color,weight,len] of c._lines){
+  const t=document.createElementNS(ns,'text');t.textContent=str;t.style.whiteSpace='pre';
+  for(const [k,v] of Object.entries({x,y,fill:color,'font-size':size,'font-family':fontFamily,'font-weight':weight,textLength:len,lengthAdjust:'spacingAndGlyphs'}))t.setAttribute(k,v);
+  view.append(t)
+ }
+ return view
+}
+window.ResumeTemplates={vector,styles,get,has,pages,sections,sectionEntries};
 })();
