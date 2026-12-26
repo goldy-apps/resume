@@ -23,14 +23,14 @@ const list=v=>Array.isArray(v)?v.filter(x=>typeof x==='string').map(x=>window.Re
 const fields=['name','role','contact','age','educationLevel','yearsExperience','location','targetSalary','availability'];
 const sectionKeys=['summary','advantages','experience','education','skills','certificates'];
 const labels={
- zh:{name:'姓名',role:'求职意向',basic:'基本信息',contact:'联系方式',age:'年龄',educationLevel:'学历',yearsExperience:'工作年限',location:'意向城市',targetSalary:'期望薪资',availability:'到岗时间',summary:'个人简介',advantages:'个人优势',experience:'工作经历',education:'教育背景',skills:'专业技能',certificates:'资格证书',continued:'（续）'},
- en:{name:'Name',role:'Target role',basic:'Basic information',contact:'Contact',age:'Age',educationLevel:'Education level',yearsExperience:'Years of experience',location:'Location',targetSalary:'Expected salary',availability:'Availability',summary:'Profile',advantages:'Strengths',experience:'Experience',education:'Education',skills:'Skills',certificates:'Certificates',continued:' (continued)'}
+ zh:{name:'姓名',role:'求职意向',basic:'基本信息',contact:'联系方式',age:'年龄',educationLevel:'学历',yearsExperience:'工作年限',location:'意向城市',targetSalary:'期望薪资',availability:'到岗时间',summary:'个人简介',advantages:'个人优势',experience:'工作经历',education:'教育背景',skills:'专业技能',certificates:'资格证书'},
+ en:{name:'Name',role:'Target role',basic:'Basic information',contact:'Contact',age:'Age',educationLevel:'Education level',yearsExperience:'Years of experience',location:'Location',targetSalary:'Expected salary',availability:'Availability',summary:'Profile',advantages:'Strengths',experience:'Experience',education:'Education',skills:'Skills',certificates:'Certificates'}
 };
 const hiddenSet=o=>new Set(Array.isArray(o?.hiddenSections)?o.hiddenSections:[]);
 const has=p=>!!p&&(fields.some(k=>scalar(p[k]))||sectionKeys.some(k=>k==='summary'?scalar(p[k]):list(p[k]).length));
 function sectionEntries(p={},options={}){
  const l=labels[p.language==='en'?'en':'zh'],hidden=hiddenSet(options);
- return sectionKeys.filter(k=>!hidden.has(k)).map(key=>({key,label:l[key],items:key==='summary'?(scalar(p.summary)?[scalar(p.summary)]:[]):list(p[key])}));
+ return sectionKeys.filter(k=>!hidden.has(k)).map(key=>({key,label:(typeof options?.titles?.[key]==='string'?options.titles[key].trim().slice(0,40):'')||l[key],items:key==='summary'?(scalar(p.summary)?[scalar(p.summary)]:[]):list(p[key])}));
 }
 function sections(p,options){return sectionEntries(p,options).map(({label,items})=>[label,items])}
 const fontFamily="system-ui, 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif";
@@ -181,11 +181,13 @@ function pages(p={},id,placeholder=false,options={}){
  hy=finishHeaderPage()+15;
  const bodyStart={page:hi,y:hy};
  function headingLines(entry,region,smallTrack,continued){
-  const sz=smallTrack?(region.w<230?17:19):22;
-  const title=entry.label+(continued?l.continued:'');
+  let sz=smallTrack?(region.w<230?17:19):22;
+  const title=entry.label;
   const inset=['solid','band','pale','outlined','tag'].includes(d.heading)?9:0;
   const editorReserve=100; // leave room on the right for app DOM controls, never paint controls on exported canvas
-  const lines=wrap(title,Math.max(38,region.w-inset*2-editorReserve-(d.heading==='accent'?11:0)),sz,600);
+  const usable=Math.max(38,region.w-inset*2-editorReserve-(d.heading==='accent'?11:0));
+  if(!en&&title.length<=5)while(sz>14&&width(title,sz,600)>usable)sz--;
+  const lines=wrap(title,usable,sz,600);
   const hh=Math.max(30,lines.length*Math.ceil(sz*1.22)+8);
   return {sz,lines,hh,inset};
  }
@@ -222,6 +224,8 @@ function pages(p={},id,placeholder=false,options={}){
    const hh=headingLines(entry,region,smallTrack,false).hh;
    // Keep each heading with at least one or two content lines; a full
    // paragraph may cross pages instead of being clipped or discarded.
+   const blockHeight=hh+7+rows.reduce((sum,r)=>sum+r.length*lh+itemGap,0)-itemGap;
+   if(entry.key==='skills'&&rows.length&&y+blockHeight>BOTTOM&&margin+blockHeight<=BOTTOM)newPage();
    if(y+hh+7+firstCount*lh+(rows.length?0:9)>BOTTOM)newPage();
    y+=drawHeading(sheet(pi),entry,region,y,smallTrack,false);
    if(!items.length){y+=lh+8;continue}

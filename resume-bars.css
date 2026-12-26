@@ -1,0 +1,30 @@
+/* One translucent paint per bar. Use the palette's light color, not a second translucent overlay. */
+html body:is([data-view],:has(#goldy-nav.english-main-nav)){
+ --cv-tint:var(--gh-soft,var(--goldy-shell-theme-light,var(--ga-soft,#fff)));
+ --cv-glass:color-mix(in srgb,var(--cv-tint) 50%,transparent);
+ --cv-ink:var(--ga-ink,var(--jm-theme,#79521e));
+ --goldy-shell-surface:var(--cv-glass)!important
+}
+html body:has(#goldy-nav.english-main-nav){--cv-tint:var(--jm-soft,#fff7df);--cv-ink:var(--jm-theme,#79521e)}
+html body[data-view][data-goldy-chrome-follow] #resume-nav[data-goldy-main-nav],
+html body #goldy-nav.english-main-nav[data-goldy-main-nav],
+html body[data-view] #resume-screen :is(.selection-guide,.preview-guide,.resume-actions,.resume-auth-status,.resume-categories,.cv-tabs){
+ background:rgba(255,255,255,.5)!important;
+ background:var(--cv-glass)!important;
+ opacity:1!important;box-shadow:none!important;
+ -webkit-backdrop-filter:blur(4px)!important;backdrop-filter:blur(4px)!important;
+ color:var(--cv-ink)!important
+}
+html body #resume-screen :is(.selection-guide,.resume-actions,.preview-guide) button,
+html body #resume-nav a[aria-current],html body #goldy-nav.english-main-nav a.active{
+ background:transparent!important;color:var(--cv-ink)!important;opacity:1!important
+}
+#resume-screen .selection-guide button{border:1px solid currentColor;border-radius:18px}
+html body[data-view=templates] #resume-screen>.resume-cache-pane>:is(.resume-grid,.resume-slider){
+ bottom:0
+}
+html body[data-view=templates] #resume-screen>.resume-cache-pane>.resume-grid,
+html body[data-view=templates] #resume-screen .resume-slide{
+ padding-bottom:calc(var(--resume-reading-bottom) + 12px);
+ scroll-padding-bottom:calc(var(--resume-reading-bottom) + 12px)
+}
