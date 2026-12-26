@@ -3,7 +3,13 @@
 .gem-shell .gem-msg.user{background:color-mix(in srgb,var(--jm-mid) 50%,transparent)!important}
 .gem-shell :is(.gem-author,.gem-act-btn,.gem-tools button,.gem-identity strong,.gem-composer button,.gem-recent button),.english-main-nav .active{color:var(--jm-theme)!important}
 .gem-shell :is(.gem-composer,.gem-recent button){border-color:var(--jm-edge)!important}
-.gem-shell .resume-dictate:not([hidden]){display:flex;align-items:center;justify-content:center;gap:10px;background:var(--jm-soft);color:var(--jm-theme);padding:6px;border-radius:18px;font-size:13px}
-.resume-dictate canvas{width:72px;height:16px}
-.resume-dictate button{background:var(--jm-theme);color:white;border:0;border-radius:22px;padding:8px 14px}
-.gem-shell .resume-dictate [hidden],.gem-shell .gem-send[hidden]{display:none!important}
+.gem-shell[data-app="english-gem"] .gem-composer[data-dictation]:not([data-dictation=""]){
+ display:flex!important;align-items:center!important;gap:5px!important;position:relative;isolation:isolate}
+.gem-shell[data-app="english-gem"] .gem-composer[data-dictation]:not([data-dictation=""]) :is(textarea,.gem-plus,.gem-mic,[data-attach]),
+.gem-shell .gem-composer .resume-dictate[hidden],.gem-shell .resume-dictate canvas[hidden]{display:none!important}
+.gem-shell .gem-composer .resume-dictate:not([hidden]){display:flex;align-items:center;flex:1 1 0;min-width:0;color:var(--jm-theme);height:40px;gap:9px;pointer-events:none;overflow:hidden}
+.resume-dictate canvas{flex:1 1 0;min-width:0;height:31px;width:100%}
+.resume-dictate span{font-size:13px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.gem-shell[data-app="english-gem"] .gem-composer[data-dictation]:not([data-dictation=""]) :is(.eg-cancel-voice,.gem-send){display:grid!important;place-items:center;flex:0 0 40px!important;height:40px!important;padding:0!important;position:relative;z-index:4;pointer-events:auto!important;touch-action:manipulation}
+.gem-shell[data-app="english-gem"] .gem-composer .gem-send:not(:disabled){color:white!important;background:var(--jm-theme)!important;border-radius:50%}
+.gem-shell .gem-composer .gem-send svg{stroke:currentColor!important}
