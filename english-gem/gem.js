@@ -288,7 +288,14 @@ let preparingSend=false;
 async function submit(voiceText=null,voiceEngine=null){
  if(preparingSend||controller||switching)return;
  if(voiceText!==null&&(voiceEngine!==engineMode||!session||window.GoldyGemInput?.isBusy?.()))return;
- preparingSend=true;try{if(window.GoldyGemInput?.isBusy?.()&& !await window.GoldyGemInput.finishForSubmit())return;}finally{preparingSend=false}
+ const before=session,threadBefore=conversationId,engineBefore=engineMode;
+ preparingSend=true;try{
+  if(window.GoldyGemInput?.canFinish?.()){
+   const ok=await window.GoldyGemInput.finishForSubmit();
+   if(!ok||session!==before||threadBefore!==conversationId||engineBefore!==engineMode||controller||switching)return;
+   update()
+  }
+ }finally{preparingSend=false}
   const text=(voiceText===null?input.value:voiceText).trim();if(!text||(voiceText===null&&send.disabled)||storeInvalid)return;const submittedThread=conversationId,submittedEngine=engineMode,recentMessages=(activeThread()?.messages||[]).slice(-4);
   if(!preview&&(!provider||!session||!verifiedCaps.has('text')))return;
   if(!preview&&!recordMsg(text,'user',{engineMode:submittedEngine})){if(voiceText!==null){input.value=[input.value,text].filter(Boolean).join('\n');resize();update()}saveDraft(session.uid,input.value);notice.textContent=t('本机对话尚未保存，草稿保留，请先恢复存储后再发送。','Chat not yet saved locally. Draft retained; restore storage before sending.');return}
