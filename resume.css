@@ -158,3 +158,15 @@ body[data-view=templates] #resume-screen>.resume-cache-pane:has(.selection-guide
 body[data-view=templates] #resume-screen>.resume-cache-pane:has(.preview-guide){--resume-reading-top:calc(env(safe-area-inset-top,0px) + 54px)}
 .preview-guide{top:calc(env(safe-area-inset-top,0px) + 20px);height:34px;font-size:clamp(10px,3vw,13px)}
 .preview-guide button{background:transparent;border:0;height:34px;padding:0 6px}
+/* Template library: pinch only changes grid density; the A4 slider and
+   existing global navigation/safe-area geometry remain unchanged. */
+.resume-library-grid{grid-template-columns:repeat(var(--resume-template-columns,3),minmax(0,1fr));touch-action:pan-y;overscroll-behavior:contain}
+.resume-library-grid .template-card{touch-action:pan-y;-webkit-touch-callout:none;user-select:none;-webkit-user-select:none}
+.resume-categories button.resume-template-trash svg{display:block!important;width:16px;height:16px;margin:auto;pointer-events:none}
+.resume-categories button.resume-template-trash{flex:0 0 26px!important;width:26px!important}
+.resume-template-management .resume-template-management-row{align-items:center;justify-content:flex-start;gap:12px}
+.resume-management-preview{flex:0 0 clamp(65px,23vw,104px);max-width:104px;overflow:hidden;border:1px solid #e6ddcb;background:#fff}
+.resume-management-preview canvas{display:block;width:100%;height:auto;aspect-ratio:794/1123}
+.resume-template-management-controls{display:flex;flex:1;min-width:0;flex-wrap:wrap;align-items:center;gap:6px}
+.resume-template-management-controls>span{flex:1 0 100%;min-width:0;overflow-wrap:anywhere}
+.resume-template-management-controls>button{font-size:12px;padding:6px 8px;white-space:normal}
