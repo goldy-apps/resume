@@ -10,7 +10,7 @@ function sync(){const value=lang();document.documentElement.lang=value==='en'?'e
 // language/share/guide redraw. Only normalize this same-app link to Resume's release;
 // retain both manifest identities, active language and canonical header behavior.
 let observedManifest=null;const manifestObserver=new MutationObserver(()=>syncManifest());
-function syncManifest(){const manifest=document.querySelector('link[rel=manifest]');if(!manifest)return;if(observedManifest!==manifest){manifestObserver.disconnect();observedManifest=manifest;manifestObserver.observe(manifest,{attributes:true,attributeFilter:['href']})}const href='manifest-'+lang()+'.webmanifest?v=20261226-1705';if(new URL(href,document.baseURI).href!==manifest.href)manifest.setAttribute('href',href)}
+function syncManifest(){const manifest=document.querySelector('link[rel=manifest]');if(!manifest)return;if(observedManifest!==manifest){manifestObserver.disconnect();observedManifest=manifest;manifestObserver.observe(manifest,{attributes:true,attributeFilter:['href']})}const href='manifest-'+lang()+'.webmanifest?v=20261226-1906';if(new URL(href,document.baseURI).href!==manifest.href)manifest.setAttribute('href',href)}
 let last=lang();function notify(){sync();if(last!==lang()){last=lang();window.dispatchEvent(new Event('goldy:resume-language'))}}
 function set(value,explicit=false){if(!['zh','en'].includes(value))return false;try{localStorage.setItem(KEY,value);if(explicit)localStorage.setItem(KEY+'.explicit-choice','1')}catch{return false}notify();return true}
 window.ResumeI18n=Object.freeze({lang,text,category,set,sync});

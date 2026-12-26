@@ -1,3 +1,5 @@
 body{--goldy-shell-surface:rgba(255,240,204,.5)!important}
 nav[data-goldy-main-nav]{background:rgba(255,240,204,.5)!important}
 nav[data-goldy-main-nav]{height:calc(50px + env(safe-area-inset-bottom,0px))!important;min-height:0!important;box-sizing:border-box!important;padding:0 0 env(safe-area-inset-bottom,0px)!important;backdrop-filter:none!important}
+
+.resume-line-icon{display:grid;place-items:center;width:24px;height:24px}.resume-line-icon svg{display:block;width:22px;height:22px;fill:none;stroke:currentColor;opacity:1}
