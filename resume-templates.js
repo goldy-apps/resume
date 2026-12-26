@@ -13,7 +13,9 @@ const styles=[
  ['sand','高端','#94734E','#F6EFE5','label-led',{header:'label',heading:'label',body:'indented',facts:2,margin:48,bodySize:20,order:['summary','experience','advantages','education','skills','certificates']}],
  ['lilac','创意','#735E8A','#F3EEF8','editorial-left',{header:'editorial',heading:'text',body:'sidebar',columnSide:'left',secondary:['advantages','skills','certificates'],sideWidth:249,margin:44,bodySize:20,order:['summary','experience','education','advantages','skills','certificates']}],
  ['olive','简约','#576A43','#EEF2E8','timeline',{header:'minimal',heading:'accent',body:'timeline',facts:2,margin:52,bodySize:20,order:['experience','education','summary','advantages','skills','certificates']}],
- ['copper','时尚','#A45C3C','#FBF0E7','modern-columns',{header:'masthead',heading:'band',body:'columns',columnSide:'right',secondary:['advantages','skills','certificates'],sideWidth:255,margin:43,bodySize:19,order:['summary','experience','education','advantages','skills','certificates']}]
+ ['copper','时尚','#A45C3C','#FBF0E7','modern-columns',{header:'masthead',heading:'band',body:'columns',columnSide:'right',secondary:['advantages','skills','certificates'],sideWidth:255,margin:43,bodySize:19,order:['summary','experience','education','advantages','skills','certificates']}],
+ ['emerald','商务','#204C42','#EBF3F0','emerald-arch',{signature:'emerald',header:'dark',heading:'accent',body:'columns',facts:2,columnSide:'left',secondary:['education','skills','certificates'],sideWidth:232,margin:42,bodySize:19,order:['summary','experience','advantages','education','skills','certificates']}],
+ ['onyx','高端','#222320','#F6F1E7','onyx-gold',{signature:'onyx',header:'dark',heading:'text',body:'sidebar',facts:2,columnSide:'left',secondary:['education','skills','certificates'],sideWidth:238,margin:42,bodySize:19,order:['summary','experience','advantages','education','skills','certificates']}],
 ].map(([id,category,color,pale,layout,descriptor])=>({id,category,color,pale,layout,descriptor}));
 const get=id=>styles.find(s=>s.id===id)||styles[0];
 const scalar=v=>typeof v==='string'?v.trim():'';
@@ -44,6 +46,7 @@ function pages(p={},id,placeholder=false,options={}){
  if(placeholder&&typeof placeholder==='object'){options=placeholder;placeholder=false}
  const t=get(id),d=t.descriptor,l=labels[p.language==='en'?'en':'zh'],en=p.language==='en';
  const color=/^#[0-9a-f]{6}$/i.test(options?.color||'')?options.color:t.color,pale=color===t.color?t.pale:mix(color,.89),ink=foreground(color),paper='#FFFFFF',bodyInk='#252D35';
+ const luxe=d.signature==='onyx',green=d.signature==='emerald',gold='#AA8446';
  const hidden=hiddenSet(options),entries=sectionEntries(p,options),ordered=d.order.map(k=>entries.find(e=>e.key===k)).filter(e=>e&&(e.items.length||placeholder));
  const sideKeys=new Set(d.secondary||[]),secondary=ordered.filter(e=>sideKeys.has(e.key)),primary=ordered.filter(e=>!sideKeys.has(e.key));
  const split=Boolean(secondary.length&&primary.length&&['sidebar','columns'].includes(d.body));
@@ -100,10 +103,10 @@ function pages(p={},id,placeholder=false,options={}){
  const loadedPhoto=options?.photo&&Number(options.photo.naturalWidth||options.photo.videoWidth||options.photo.width)>0&&Number(options.photo.naturalHeight||options.photo.videoHeight||options.photo.height)>0?options.photo:null;
  const reservePhoto=!!(loadedPhoto||options?.editor);
  if(reservePhoto){
-  photo={x:margin,y:hy,w:102,h:102};sheet(0).canvas._resumePhoto={...photo};
+  photo={x:green?W-margin-102:margin,y:hy,w:102,h:102};sheet(0).canvas._resumePhoto={...photo};
   if(loadedPhoto)sheet(0).ops.push(['photo',loadedPhoto,photo]);
  }
- const headX=reservePhoto?margin+120:margin,headW=W-margin-headX;
+ const headX=reservePhoto&&!green?margin+120:margin,headW=W-margin-headX-(green&&reservePhoto?120:0)-(options.editor?146:0);
  const headerType=d.header;
  const headerColor=headerType==='dark'?onColor(color):ink;
  const headerSub=headerType==='dark'?onColor(color):'#384500';
@@ -114,6 +117,14 @@ function pages(p={},id,placeholder=false,options={}){
   const s=sheet(hi),last=Math.max(hy,hi===0&&photo?photo.y+photo.h:0);
   if(headerType==='dark')s.base.push(['rect',color,0,0,W,Math.min(BOTTOM,last+14)]);
   else if(['banner','academic','split','masthead'].includes(headerType))s.base.push(['rect',pale,0,0,W,Math.min(BOTTOM,last+12)]);
+  if(d.signature){
+   const edge=Math.min(BOTTOM,last+14);
+   s.base.push(['rect',gold,0,edge-3,W,3]);
+   if(luxe)s.base.push(['rect',gold,margin,19,W-2*margin,1]);
+   if(hi===0&&photo)outline(s,'#D7BB82',photo.x-4,photo.y-4,110,110);
+   if(green&&split&&hi===0)s.base.push(['rect','#CCDCD5',small.x+small.w+10,edge+14,1,Math.max(0,BOTTOM-edge-14)]);
+   if(luxe||green)s.base.push(['ornament',edge]);
+  }
   // The primary editor control aligns with the actual basic heading below.
   return last;
  }
@@ -130,7 +141,12 @@ function pages(p={},id,placeholder=false,options={}){
  const name=scalar(p.name)||(placeholder?(en?'Your name':'你的姓名'):'');
  const role=scalar(p.role)||(placeholder?(en?'Target role':'目标职位'):'');
  if(name)headLines(name,headX,headW,identitySize,700,headerColor,isCenter);
- if(role)headLines(role,headX,headW,headerType==='label'?25:26,500,headerSub,isCenter);
+ if(options.editor){
+  // The first-page palette is independent of basic fields and section anchors.
+  const y=photo.y+Math.min(55,Math.max(0,hy-photo.y-6));
+  sheet(0).canvas._resumePalette={x:headX+headW+10,y,w:136,h:48};
+ }
+ if(role)headLines(role,headX,headW,headerType==='label'?25:26,500,d.signature&&color===t.color?"#EAD19F":headerSub,isCenter);
  if(!name&&!role&&options?.editor){hy+=27}
  if(reservePhoto&&hi===0)hy=Math.max(hy,photo.y+photo.h);
  const facts=hidden.has('basic')?[]:fields.filter(k=>!['name','role'].includes(k)).map(k=>({key:k,value:scalar(p[k])})).filter(o=>o.value);
@@ -180,8 +196,12 @@ function pages(p={},id,placeholder=false,options={}){
   else if(d.heading==='pale'){rect(s,pale,x,y,region.w,hh)}
   else if(d.heading==='outlined'){outline(s,color,x,y,region.w,hh)}
   else if(d.heading==='tag'){rect(s,pale,x,y,Math.min(region.w,Math.max(70,...lines.map(v=>width(v,sz,600)+18))),hh)}
-  else if(d.heading==='accent'){rect(s,color,x,y,4,hh);x+=11}
+  else if(d.heading==='accent'){rect(s,green?gold:color,x,y,4,hh);x+=11}
   else if(d.heading==='label'){rect(s,pale,x,y,Math.min(region.w,Math.max(128,...lines.map(v=>width(v,sz,600)+16))),hh);x+=7}
+  if(luxe){
+   rect(s,gold,x,y+hh-2,smallTrack?45:region.w,1);
+   if(!smallTrack&&!options.editor&&lines.every(v=>width(v,sz,600)<region.w-36))text(s,String((split?primary:ordered).indexOf(entry)+1).padStart(2,'0'),x+region.w-28,y+sz+3,17,gold,500);
+  }
   lines.forEach((v,j)=>text(s,v,x+inset,y+sz+4+j*Math.ceil(sz*1.22),sz,col,600));
   // Metadata is visual A4 geometry only, with no private content.
   s.canvas._resumeSections.push({key:entry.key,x:region.x,y,w:region.w,h:hh});
@@ -224,6 +244,10 @@ function pages(p={},id,placeholder=false,options={}){
  for(let i=0;i<ps.length;i++){
   const s=ps[i],c=s.canvas.getContext('2d');
   for(const op of [...s.base,...s.ops]){
+   if(op[0]==='ornament'&&c.bezierCurveTo){
+    c.save();c.beginPath();c.rect(0,0,W,op[1]);c.clip();c.lineWidth=.8;c.strokeStyle='rgba(230,198,133,.24)';
+    for(let j=0;j<24;j++){c.beginPath();if(luxe){c.moveTo(W*.53+j*9,op[1]);c.bezierCurveTo(W*.9,op[1]*.72-j*4,W*.78,24+j*3,W,30+j*4)}else{c.ellipse(W-70,55,130+j*6,76+j*3,-.55,0,Math.PI*2)}c.stroke()}c.restore();
+   }
    if(op[0]==='rect'){c.fillStyle=op[1];c.fillRect(op[2],op[3],op[4],op[5])}
    else if(op[0]==='text'){c.font=font(op[4],op[6]);c.fillStyle=op[5];c.fillText(op[1],op[2],op[3])}
    else if(op[0]==='photo'&&typeof c.drawImage==='function'){
@@ -231,7 +255,8 @@ function pages(p={},id,placeholder=false,options={}){
     try{c.drawImage(src,(iw-side)/2,(ih-side)/2,side,side,b.x,b.y,b.w,b.h)}catch{/* An unreadable image must not block the resume. */}
    }
   }
-  c.font=font(13,400);c.fillStyle='#626C75';c.textAlign='center';c.fillText(String(i+1),W/2,H-31);
+  if(luxe){c.fillStyle=color;c.fillRect(0,H-49,W,49)}
+  c.font=font(13,400);c.fillStyle=luxe?onColor(color):'#626C75';c.textAlign='center';c.fillText(String(i+1),W/2,H-31);
   const factual=fields.filter(k=>!hidden.has('basic')||['name','role'].includes(k)).map(k=>scalar(p[k])).filter(Boolean);
   s.canvas.setAttribute('role','img');
   s.canvas.setAttribute('aria-label',factual.length||ordered.some(e=>e.items.length)?[...factual,...ordered.filter(e=>e.items.length).map(e=>e.label+' '+e.items.join('；'))].join('；'):(en?'Blank resume template':'空白简历模板'));
