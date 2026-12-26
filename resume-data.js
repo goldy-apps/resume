@@ -126,6 +126,41 @@ function isPlaceholder(v){
  return /^(?:待(?:本人|用户)?(?:补充(?:及核实|完善)?|填写|核实|确认|完善|提供|添加)|暂无资料|尚未填写|未填写|请(?:输入|填写|补充)(?:姓名|联系方式|电话|邮箱|求职意向|证书|学校|工作经历)?|TBD|to be (?:confirmed|completed)|your name|占位符|X{3,}|_{3,})$/i.test(x)
 }
 const editTargets={...labels,role:'职位',skills:'技能',targetSalary:'期望薪资'};
+const coachKey=o=>'goldy.resume.coach.v1.'+o;
+function preferences(o){
+ try{const v=JSON.parse(storeFor(o).getItem(coachKey(o))||'{}');return {rank:v.rank!==false,aliases:Object.entries(v.aliases||{}).slice(0,20).filter(([a,b])=>/^[一-龥]{2,12}$/.test(a)&&['专业技能','工作经历','个人优势','求职方向'].includes(b))}}
+ catch{return {rank:true,aliases:[]}}
+}
+function coached(raw,o){
+ const {aliases}=preferences(o);
+ return raw.split('\n').map(line=>{
+  const m=line.match(/^\s*([一-龥]{2,12})\s*[:：](.+)$/),pair=m&&aliases.find(([a])=>a===m[1]);
+  return pair?pair[1]+'：'+m[2]:line
+ }).join('\n')
+}
+function arrange(p,o){
+ const seen=new Set(),groups=[
+ [/销售|商务|业务拓展/,/销售|商务|客户|回款|谈判|渠道|签约|拓展/],
+ [/法务|风控|催收/,/法务|合同|风险|合规|催收|债务|纠纷/],
+ [/电工|电气|施工/,/电气|线路|设备|施工|布线|故障/],
+ [/行政|文员/,/办公|档案|文书|会议|Excel|Word/i]
+ ].filter(([r])=>r.test(p.role));
+ const skills=p.skills.filter(v=>{
+  const key=v.trim().replace(/[。；;]+$/,'').trim();
+  if(!key||isPlaceholder(v)||seen.has(key))return false;
+  seen.add(key);return true
+ });
+ const score=v=>groups.some(([,r])=>r.test(v));
+ if(preferences(o).rank)skills.sort((a,b)=>Number(score(b))-Number(score(a)));
+ return {...p,skills}
+}
+function guide(p){
+ if(!p.role)return '想投什么岗位？告诉我求职方向，我可以调整技能顺序。';
+ if(!p.summary&&p.skills.length)return '可以说“帮我写一段个人简介”，我会先给你看草稿。';
+ if(!p.experience.length)return '最近一份工作主要负责什么？可以从一件具体的事说起。';
+ if(!p.experience.some(v=>/[%％]|\d+\s*(?:万|元|位|家|个|单|项)/.test(v)))return /销售|商务/.test(p.role)?'有没有可以核实的客户数、签约量或回款金额？没有也可以跳过。':'能举一个具体的工作成果吗？没有数字也可以描述解决了什么问题。';
+ return ''
+}
 function smartEdit(input,o,thread,s){
  if(!dialogue||dialogue.owner!==o||dialogue.thread!==thread)dialogue={owner:o,thread};
  const d=dialogue,p=s.profile;
@@ -150,6 +185,40 @@ function smartEdit(input,o,thread,s){
   return commit(pending.next,pending.text)
  }
  const ask=(text,next,result)=>{d.pending={next,text:result,ts:Date.now(),revision:s.revision};return message(text)};
+ if(/^(?:请|帮我|请帮我)?(?:按岗位|根据岗位)?(?:写|生成|起草)(?:一段|一个)?(?:个人简介|自我介绍)$/.test(cmd)){
+  const skills=arrange(p,o).skills.filter(x=>x.length<=24&&!/[。！？]/.test(x)).slice(0,3);
+  if(!p.role||isPlaceholder(p.role)||!skills.length)return message('请先提供求职方向和至少一项专业技能。');
+  const summary='求职方向为'+p.role+'，相关技能包括'+skills.join('、')+'。';
+  return ask('建议简介：“'+summary+'” 回复“确认”'+(p.summary?'替换现有简介':'写入草稿')+'。',{...p,summary},'已更新个人简介')
+ }
+ const prefs=preferences(o);
+ if(/^查看(?:我的)?写作偏好$/.test(cmd))return message([prefs.rank?'优先展示岗位相关技能':'保持技能输入顺序',...prefs.aliases.map(a=>a.join(' → '))].join('\n'));
+ if(cmd==='清空写作偏好'){storeFor(o).removeItem(coachKey(o));return message('已恢复默认排序并清除本机自定义说法。')}
+ const teach=cmd.replace(/[「」“”]/g,'').match(/^记住(?:以后)?我说([一-龥]{2,12})(?:就是|指的是|是指)(专业技能|工作经历|个人优势|求职方向)$/);
+ const order=cmd.match(/^(?:记住)?以后(?:专业)?技能(按岗位排序|按求职方向排序|保持原顺序|保留原顺序)$/);
+ if(teach||order){
+  const aliases=new Map(prefs.aliases);
+  if(teach){
+   if(keys[teach[1]]||/取消|删除|清空|撤销|修改/.test(teach[1]))return message('请换一个不与现有栏目或操作重名的说法。');
+   aliases.set(teach[1],teach[2]);
+   if(aliases.size>20)return message('本机最多记住 20 个自定义说法。')
+  }
+  storeFor(o).setItem(coachKey(o),JSON.stringify({aliases:Object.fromEntries(aliases),rank:order?order[1].startsWith('按'):prefs.rank}));
+  return message(teach?'本机已记住。下次可以写“'+teach[1]+'：…” ，我会填入'+teach[2]+'。':'已记住，下一次整理时生效。保留原顺序不会还原此前的排序。')
+ }
+ if(/^记住/.test(cmd))return message('可以教我栏目别名，例如“记住，以后我说拿手的就是专业技能”。');
+ if(/^(?:请|帮我|请帮我)?(?:(?:按|根据)(?:求职|目标)?岗位)?(?:润色|优化|整理)(?:一下)?(?:我的|现有)?(?:简历|内容)?[！!。]?$/.test(cmd)){
+  const next=arrange(polish(p),o);
+  const result=commit(next,'已整理草稿中的表达和专业技能');
+  result.text+='' + guide(next);return result
+ }
+ if(/^专业技能/.test(cmd)&&/写在一起|合在一起|合并/.test(cmd)&&!/[:：?？]/.test(cmd)){
+  const next=arrange(p,o);
+  if(!next.skills.length)return message('请先发来专业技能。');
+  const combined=next.skills.join('、');
+  if(combined.length>500)return message('技能较多，建议保留分项。跨页续标题由排版处理。');
+  return ask('把专业技能合为一段“'+combined+'”吗？跨页标题不会加“（续）”。回复“确认”应用。',{...next,skills:[combined]},'已将专业技能合为一段')
+ }
  const target=cmd.replace(/站务服|占位服|占位付|站位符|占位浮|站位服|占为符/g,'占位符');
  const alias=target!==cmd;
  const mentions=/占位|待本人补充|待填写|待补充|placeholder/i.test(target);
@@ -180,7 +249,7 @@ function smartEdit(input,o,thread,s){
  if(replace){
   const k=keys[replace[1]]||Object.keys(labels).find(k=>labels[k]===replace[1]),v=replace[2].trim();
   if(!k||query||/[,，;；]|然后|顺便|再把|并且/.test(v)||isPlaceholder(v)||k==='age'&&!/^\d{1,3}岁?$/.test(v))return message('请单独说出要换成的内容，例如“把职位改成客户经理”。');
-  return commit({...p,[k]:v},'草稿的'+labels[k]+'已改为“'+v+'”')
+  return commit(k==='role'?arrange({...p,role:v},o):{...p,[k]:v},'草稿的'+labels[k]+'已改为“'+v+'”')
  }
  if(remove&&/^(?:帮我|麻烦|请|把|我想|删除|清空|去掉|取消|删掉|移除|清除)/.test(cmd)&&!cmd.includes(':')){
   const k=fields[0];
@@ -195,10 +264,13 @@ function localReply(raw,o,thread='local'){const input=String(raw).trim();const s
  const intent=smartEdit(input,o,thread,s);if(intent)return intent;
  if(/^(?:查看|显示|预览)(?:我的)?简历[。！!]?$/u.test(input))return {ok:true,text:'请打开「模板」查看当前模板效果。'};
  if(/^(?:你好|嗨|hello|hi)[！!。 ]*$/i.test(input))return {ok:true,text:'你好！请告诉我你的姓名、求职方向、工作经历、学历和技能。我会将能准确识别的内容填入简历。'};
- if(/^(?:请|帮我|请帮我)?(?:润色|优化)(?:一下)?(?:我的|现有)?(?:简历|内容)?[。！!]?$/u.test(input)){const next=polish(s.profile);if(JSON.stringify(next)===JSON.stringify(s.profile))return {ok:true,text:'目前没有可安全改写的表达。你可以补充具体职责或成果，我不会虚构经历。'};mutate(a=>a.profile=next,o);return {ok:true,actionResult:{committed:true},text:'已优化现有简历表达，保留原有事实。所有模板已更新。'}}
- const p=parse(input,s.profile);
+ const p=parse(coached(input,o),s.profile);
  const name=p.unknown.find(v=>/^[\p{Script=Han}]{2,4}$/u.test(v)&&possibleName(v)&&/^[赵钱孙李周吴郑王冯陈蒋沈韩杨朱秦许何吕张罗林刘谢徐黄高梁胡马郭宋唐邓曹潘王彭曾肖戴董叶苏钟杜丁薛卢程余夏傅魏]/.test(v));
- if(p.changed.length)mutate(a=>a.profile=polish(p.profile),o);
+ if(p.changed.length){
+  const next=polish(p.profile);
+  const updated=mutate(a=>a.profile=p.changed.some(k=>['role','skills'].includes(k))?arrange(next,o):next,o);
+  dialogue.undo={before:s.profile,revision:updated.revision}
+ }
  const live=read(o);let suffix='';
  if(name&&!live.profile.name&&input.split(/\r?\n/)[0].trim()===name){
   dialogue.pending={next:{...live.profile,name},ts:Date.now(),revision:live.revision,text:'已将“'+name+'”填入姓名'};
@@ -206,9 +278,9 @@ function localReply(raw,o,thread='local'){const input=String(raw).trim();const s
  }
  const rest=p.unknown.filter(v=>!suffix||v!==name);
  if(!p.changed.length&&!suffix)return {ok:false,text:'你想修改哪一项？可以说“把职位改成销售主管”，也可以说“清理占位符”。草稿没有改动。'};
- return {ok:!!p.changed.length,actionResult:{committed:!!p.changed.length},text:[p.changed.length?'已保存：'+p.changed.map(k=>labels[k]).join('、')+'。':'',rest.length?'还有 '+rest.length+' 条资料待核对，例如“'+rest[0].slice(0,45)+'”。':'',suffix].filter(Boolean).join('\n')};
+ return {ok:!!p.changed.length,actionResult:{committed:!!p.changed.length},text:[p.changed.length?'已保存：'+p.changed.map(k=>labels[k]).join('、')+'。':'',rest.length?'还有 '+rest.length+' 条资料待核对，例如“'+rest[0].slice(0,45)+'”。':'',suffix,!suffix&&!rest.length&&p.changed.length>1?guide(live.profile):''].filter(Boolean).join('\n')};
 }
-function importLocal(raw,o){if(!o||o!==owner())throw Error('账号已切换');const p=parse(raw,read(o).profile,{imported:true});if(p.changed.length)mutate(s=>s.profile=polish(p.profile),o);return {ok:!!p.changed.length,text:(p.changed.length?'已在本机填写：'+p.changed.map(k=>labels[k]).join('、')+'。打开「模板」查看。':'没有可确认的新字段，未改动简历。')+(p.conflicts.length?'\n已有资料不同，未覆盖：'+p.conflicts.join('；'):'')+(p.unknown.length?'\n请确认以下内容的分类：'+p.unknown.join('；'):'')};}
+function importLocal(raw,o){if(!o||o!==owner())throw Error('账号已切换');const p=parse(raw,read(o).profile,{imported:true});if(p.changed.length)mutate(s=>s.profile=arrange(polish(p.profile),o),o);return {ok:!!p.changed.length,text:(p.changed.length?'已在本机填写：'+p.changed.map(k=>labels[k]).join('、')+'。打开「模板」查看。':'没有可确认的新字段，未改动简历。')+(p.conflicts.length?'\n已有资料不同，未覆盖：'+p.conflicts.join('；'):'')+(p.unknown.length?'\n请确认以下内容的分类：'+p.unknown.join('；'):'')};}
 function isPristine(o=owner()){if(!o||o!==owner()||!o.startsWith('uid:'))return false;const user=window.GoldyAccount?.state?.();if(!user?.emailVerified||'uid:'+user.uid!==o)return false;try{const raw=storeFor(o).getItem(KEY+o);if(raw===null)return true;const s=read(o);return s.revision===0&&JSON.stringify(s)===JSON.stringify(empty())}catch{return false}}
 function restorePristine(s,o=owner(),{localOnly=false}={}){if(!isPristine(o)||!s||!Number.isSafeInteger(s.revision)||s.revision<0)throw Error('restore_requires_pristine_account');const next={...empty(),...s,profile:normalize(s.profile)};if(localOnly){localStorage.setItem('goldy.resume.backup.recovery-hold.v1:'+o.slice(4),'1');window.dispatchEvent(new Event('goldy:resume-recovery-hold'));if(!isPristine(o))throw Error('restore_requires_pristine_account')}storeFor(o).setItem(KEY+o,JSON.stringify(next));window.dispatchEvent(localOnly?new CustomEvent('goldy:resume-change',{detail:{localOnly:true}}):new Event('goldy:resume-change'));return next}
 // Only the exact temporary guest ID from this tab session can be inspected. Never enumerate/read another account's storage.

@@ -92,7 +92,7 @@ function renderSettings(kind='overview'){
  body.append(btn(t('我的','Me'),()=>navigate('me')));
  const details=node('details','eg-layout-diagnostic'),summary=node('summary','',t('全屏诊断','Fullscreen diagnostic')),pre=node('pre');
  pre.style.cssText='white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px;line-height:1.45;';
- details.append(summary,pre);details.addEventListener('toggle',()=>{if(details.open)pre.textContent=layoutDiagnostic()});body.append(details,node('footer','','Goldy AI Resume · v20261226-2044'));
+ details.append(summary,pre);details.addEventListener('toggle',()=>{if(details.open)pre.textContent=layoutDiagnostic()});body.append(details,node('footer','','Goldy AI Resume · v20261226-2230'));
 
 }
 function setLanguage(value){if(!['zh','en'].includes(value)||!write(KEY,value))return false;write(KEY+'.explicit-choice','1');window.ResumeI18n?.set(value,true);window.GoldyGem.setLanguage(value);document.documentElement.lang=value==='en'?'en':'zh-CN';window.ResumeI18n?.sync();return true}

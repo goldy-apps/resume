@@ -60,10 +60,36 @@ function pages(p={},id,placeholder=false,options={}){
  // Prefer natural word wrapping; CJK and unusually long words are safely
  // broken at grapheme boundaries, with explicit newline boundaries retained.
  function graphemes(s){if(typeof Intl!=='undefined'&&Intl.Segmenter){try{return [...new Intl.Segmenter(undefined,{granularity:'grapheme'}).segment(s)].map(x=>x.segment)}catch{}}return Array.from(s)}
+ // Resolve punctuation after measuring each line, before the page break calculation.
+ const closing=/^[，。、；：？！,.;:!?）〕】》〉」』”’％%…·)\]}]/u;
+ const opening=/[（〔【《〈「『“‘(\[{]$/u;
+ function balance(rows,w,size,weight){
+  for(let i=1;i<rows.length;i++){
+   const a=rows[i-1],b=rows[i];if(!a||!b)continue;
+   const must=closing.test(b)||opening.test(a);
+   if(!must&&!/[\p{Script=Han}]$/u.test(a))continue;
+   if(!must&&!(i===rows.length-1&&/[\p{Script=Han}]/u.test(b)&&graphemes(b).length<=2))continue;
+   const units=graphemes(a);
+   let choice;
+   for(let cut=units.length-1;cut>0;cut--){
+    const left=units.slice(0,cut).join('').trimEnd();
+    const tail=units.slice(cut).join('');
+    const gap=/\s$/.test(units[cut-1])?' ':''; 
+    const right=(tail+b).trimStart();
+    if(width(right,size,weight)>w)break;
+    if(!left||closing.test(right)||opening.test(left)||/\w$/.test(left)&&/^\w/.test(tail)&&!gap)continue;
+    choice=[left,right];
+    if(graphemes(right).length>=Math.min(4,units.length-1))break
+   }
+   if(choice){[rows[i-1],rows[i]]=choice}
+  }
+  return rows
+ }
  function wrap(str,w,size,weight=400){
   const out=[];
-  for(const paragraph of String(str).replace(/\r\n?/g,'\n').split('\n')){
+  for(const paragraph of String(str).replace(/\r\n?/g,'\n').replace(/([^\s])\n[ \t]*([，。、；：？！）】》」』”’]+)(?=\n|$)/gu,'$1$2').split('\n')){
    if(!paragraph){out.push('');continue}
+   const start=out.length;
    const tokens=paragraph.match(/\s+|[\p{L}\p{N}\p{M}_@.+'’\/-]+|[^\s]/gu)||[],parts=[];
    for(const token of tokens){
     // Han strings and any oversized token may wrap within the word.
@@ -72,9 +98,20 @@ function pages(p={},id,placeholder=false,options={}){
    let line='';
    for(const unit of parts){
     if(!line&&/^\s+$/.test(unit))continue;
-    if(line&&width(line+unit,size,weight)>w){out.push(line.trimEnd());line=/^\s+$/.test(unit)?'':unit}else line+=unit;
+    if(line&&width(line+unit,size,weight)>w){
+     // Keep a closing mark attached even when the following line would be full.
+     const parts=graphemes(line.trimEnd());let carry=unit;
+     while(parts.length>1&&(opening.test(parts.at(-1))||closing.test(carry))){
+      const trial=parts.at(-1)+carry;
+      if(width(trial,size,weight)>w)break;
+      carry=trial;parts.pop()
+     }
+     out.push(parts.join('').trimEnd());line=carry.trimStart()
+    }else line+=unit;
    }
    if(line||!out.length)out.push(line.trimEnd());
+   const paragraphRows=out.splice(start);
+   out.push(...balance(paragraphRows,w,size,weight));
   }
   return out;
  }
@@ -231,7 +268,12 @@ function pages(p={},id,placeholder=false,options={}){
    if(!items.length){y+=lh+8;continue}
    for(let j=0;j<rows.length;j++){
     const r=rows[j];
+    const freeLines=Math.floor((BOTTOM-y)/lh),capacity=Math.floor((BOTTOM-margin-hh-7)/lh);
+    if(j>0&&r.length>freeLines&&r.length<=capacity&&(freeLines<=1||r.length<=4||r.length-freeLines===1)){
+     newPage();y+=drawHeading(sheet(pi),entry,region,y,smallTrack,true)
+    }
     for(let k=0;k<r.length;k++){
+     if(r.length-k===3&&k>=2&&y+2*lh<=BOTTOM&&y+3*lh>BOTTOM){newPage();y+=drawHeading(sheet(pi),entry,region,y,smallTrack,true)}
      if(y+lh>BOTTOM){newPage();y+=drawHeading(sheet(pi),entry,region,y,smallTrack,true)}
      const s=sheet(pi);
      if(k===0&&bullet&&entry.key!=='summary')text(s,'•',contentX-12,y+size,size-2,ink,600);
