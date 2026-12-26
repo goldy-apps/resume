@@ -1,4 +1,4 @@
-import {createResumeBackup,createTransport} from './resume-backup-client.mjs?v=20261226-2044';
+import {createResumeBackup,createTransport} from './resume-backup-client.mjs?v=20261226-2208';
 import {portableExport,portableImport} from './resume-backup-portable.mjs?v=20261226-2044';
 const L=(z,e)=>document.documentElement.lang.startsWith('en')?e:z;
 const account=()=>window.GoldyAccount?.diagnostics?.().ready===true?window.GoldyAccount.state():null;
