@@ -232,7 +232,9 @@ function append(text,kind='',skipPersist=false,meta={engineMode}){if(kind!=='use
     const w=document.createElement('div');w.className='gem-msg-wrap';
     w.appendChild(author(meta.engineMode));w.appendChild(p);w.appendChild(makeActBar(text));
     chat.appendChild(w);
-  }else if(kind==='notice'){const w=document.createElement('div');w.className='gem-msg-wrap';w.append(author(meta.engineMode),p);chat.appendChild(w);
+  }else if(kind==='user'){
+    const wrap=document.createElement('div');wrap.className='gem-msg-wrap resume-own';wrap.append(p,makeActBar(text));chat.appendChild(wrap);
+  }else if(kind==='notice'||kind==='note'){const w=document.createElement('div');w.className='gem-msg-wrap';w.append(author(meta.engineMode),p,makeActBar(text));chat.appendChild(w);
   }else{
     chat.appendChild(p);
   }
@@ -241,11 +243,11 @@ function append(text,kind='',skipPersist=false,meta={engineMode}){if(kind!=='use
   return p.parentNode?.querySelector?.('[data-speak]')||null;
 }
 // App feedback is a normal non-persisted assistant chat message, not a banner.
-function notify(message,{reveal=false,voiceConsent=false}={}){if(!message)return;if(voiceConsent){const previous=chat.querySelector('[data-voice-consent-notice]');if(previous){previous.querySelector('.gem-msg').textContent=String(message);chat.appendChild(previous);scrollToLatest();return null}}const result=append(String(message),'notice',true);if(voiceConsent)chat.lastElementChild?.setAttribute('data-voice-consent-notice','');if(reveal)scrollToLatest();return result}
+function notify(message,{reveal=false,voiceConsent=false}={}){if(!message)return;if(voiceConsent){const previous=chat.querySelector('[data-voice-consent-notice]');if(previous){previous.querySelector('.gem-msg').textContent=String(message);previous.querySelector('.gem-msg-actions')?.replaceWith(makeActBar(String(message)));chat.appendChild(previous);scrollToLatest();return null}}const result=append(String(message),'notice',true);if(voiceConsent)chat.lastElementChild?.setAttribute('data-voice-consent-notice','');if(reveal)scrollToLatest();return result}
 function ask(message,choices,signal){
  return new Promise(resolve=>{if(signal?.aborted){resolve(false);return}
  const p=document.createElement('p');p.className='gem-msg notice';p.textContent=message;
- const row=document.createElement('div');row.className='gem-inline-options';const wrap=document.createElement('div');wrap.className='gem-msg-wrap';wrap.append(author(engineMode),p,row);chat.append(wrap);
+ const row=document.createElement('div');row.className='gem-inline-options';const wrap=document.createElement('div');wrap.className='gem-msg-wrap';wrap.append(author(engineMode),p,makeActBar(message),row);chat.append(wrap);
  let done=false;const finish=value=>{if(done)return;done=true;signal?.removeEventListener('abort',cancel);row.remove();resolve(value)};
  const cancel=()=>finish(false);signal?.addEventListener('abort',cancel,{once:true});
  for(const [label,value] of choices){const b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=()=>finish(value);row.append(b)}
@@ -297,7 +299,7 @@ async function submit(voiceText=null,voiceEngine=null){
   }
   const token=++generation,identity=session,aborter=new AbortController();controller=aborter;state('thinking');update();
   try{
-    const result=await provider.send({text,recentMessages,uid:identity.uid,sessionVersion:identity.version,signal:aborter.signal,confirm:async message=>{taskDetail=t('等待你确认…','Awaiting your confirmation…');syncEngine();return ask(message,[[t('确认执行','Confirm'),true],[t('取消','Cancel'),false]],aborter.signal)},onStatus:message=>{if(token===generation&&identity===session&&!aborter.signal.aborted){taskDetail=String(message);syncEngine()}},onState:name=>{if(token===generation&&identity===session&&!aborter.signal.aborted&&['thinking','work','reminder','chat'].includes(name))state(name)}});
+    const result=await provider.send({text,threadId:submittedThread,recentMessages,uid:identity.uid,sessionVersion:identity.version,signal:aborter.signal,confirm:async message=>{taskDetail=t('等待你确认…','Awaiting your confirmation…');syncEngine();return ask(message,[[t('确认执行','Confirm'),true],[t('取消','Cancel'),false]],aborter.signal)},onStatus:message=>{if(token===generation&&identity===session&&!aborter.signal.aborted){taskDetail=String(message);syncEngine()}},onState:name=>{if(token===generation&&identity===session&&!aborter.signal.aborted&&['thinking','work','reminder','chat'].includes(name))state(name)}});
     if(token!==generation||identity!==session||aborter.signal.aborted)return;
     if(typeof result?.text!=='string'||!result.text.trim())throw Error('Invalid reply');
     const speak=append(cleanReply(result.text),'',false,{engineMode:submittedEngine,pendingAction:result.pendingAction});
@@ -345,7 +347,6 @@ window.GoldyGem=Object.freeze({
   notify,ask,
   localImportReply(message){if(session&&!controller&&!storeInvalid)append(String(message),'',false,{engineMode:'autonomous'});},
   canStartVoice:()=>!!session&&!!provider&&verifiedCaps.has('text')&&!storeInvalid&&!controller&&!switching&&!preparingSend,
-  submitVoice:(phrase,mode)=>{if(typeof phrase==='string'&&phrase.trim())void submit(phrase,mode)},
   reminder(message){const speak=append(message);if(autoSpeak&&speak&&!window.GoldyGemInput?.isBusy?.())speak.click()},
   setVoiceStatus(value){voiceStatus=value||'';update();if(!value&&pendingSpeak&&autoSpeak&&!window.GoldyGemInput?.isBusy?.()){const button=pendingSpeak;pendingSpeak=null;if(button.isConnected)button.click()}},
   setState:state,

@@ -1,0 +1,9 @@
+.gem-shell .resume-own{align-self:flex-end;display:flex;flex-direction:column;align-items:flex-end;width:100%}
+.resume-own .gem-msg-actions{justify-content:flex-end}
+.gem-shell .gem-msg.user{background:color-mix(in srgb,var(--jm-mid) 50%,transparent)!important}
+.gem-shell :is(.gem-author,.gem-act-btn,.gem-tools button,.gem-identity strong,.gem-composer button,.gem-recent button),.english-main-nav .active{color:var(--jm-theme)!important}
+.gem-shell :is(.gem-composer,.gem-recent button){border-color:var(--jm-edge)!important}
+.gem-shell .resume-dictate:not([hidden]){display:flex;align-items:center;justify-content:center;gap:10px;background:var(--jm-soft);color:var(--jm-theme);padding:6px;border-radius:18px;font-size:13px}
+.resume-dictate canvas{width:72px;height:16px}
+.resume-dictate button{background:var(--jm-theme);color:white;border:0;border-radius:22px;padding:8px 14px}
+.gem-shell .resume-dictate [hidden],.gem-shell .gem-send[hidden]{display:none!important}
